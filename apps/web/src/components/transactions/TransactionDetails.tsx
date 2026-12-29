@@ -3,9 +3,9 @@ import { ChevronDown } from "lucide-react";
 import type { ReactNode } from "react";
 import { useAccounts } from "../../hooks/useAccounts";
 import { formatLongDate } from "../../lib/format";
-import { getEffectiveCategory } from "../../lib/transactionCategories";
 import { Button } from "../ui/Button";
 import { CategoryLabel } from "../ui/CategoryLabel";
+import { Tag } from "../ui/Tag";
 import { ReferenceNumber } from "./ReferenceNumber";
 
 interface TransactionDetailsProps {
@@ -31,7 +31,10 @@ export function TransactionDetails({
       <dl className="divide-y divide-line-soft border-t border-line-soft">
         <DetailRow label="Date">{formatLongDate(transaction.date)}</DetailRow>
         <DetailRow label="Category">
-          <CategoryLabel category={getEffectiveCategory(transaction)} />
+          <span className="flex flex-wrap items-center justify-end gap-x-3 gap-y-1.5">
+            <CategoryLabel category={transaction.effectiveCategory} />
+            {transaction.isRecurring && <Tag>Subscription</Tag>}
+          </span>
         </DetailRow>
         <DetailRow label="Account">
           {accountLabels.get(transaction.accountId) ?? "Unknown"}
@@ -50,12 +53,7 @@ export function TransactionDetails({
           {transaction.tags.length > 0 ? (
             <span className="flex flex-wrap justify-end gap-1.5">
               {transaction.tags.map((tag) => (
-                <span
-                  key={tag}
-                  className="rounded-full bg-raised px-3 py-0.5 text-sm"
-                >
-                  {tag}
-                </span>
+                <Tag key={tag}>{tag}</Tag>
               ))}
             </span>
           ) : (

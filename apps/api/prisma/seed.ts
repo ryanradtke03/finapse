@@ -3,6 +3,7 @@
 import "dotenv/config";
 
 import { randomUUID } from "crypto";
+import type { Category } from "@finapse/types";
 import { Prisma } from "@prisma/client";
 import { Decimal } from "@prisma/client/runtime/client";
 import bcrypt from "bcrypt";
@@ -118,17 +119,19 @@ function buildSandboxUserConfig() {
   };
 }
 
-// Primary-level budgets for the current month, sized against the generated
-// spend to show a realistic spread — some comfortably under, a couple at-risk.
-// Primary categories intentionally: the aggregation treats a primary as "every
-// detailed row under it" (see buildDetailedCategoryWhere / Budgets.tsx).
-const DEMO_BUDGETS: { category: string; limit: string }[] = [
-  { category: "RENT_AND_UTILITIES", limit: "2050" },
-  { category: "FOOD_AND_DRINK", limit: "850" },
+// Budgets for the current month, sized against the generated spend to show a
+// realistic spread: some comfortably under, a couple close to the limit. Rent
+// has its own next to Housing, to show that subcategories can be budgeted too.
+const DEMO_BUDGETS: { category: Category; limit: string }[] = [
+  { category: "HOUSING", limit: "1950" },
+  { category: "HOUSING_RENT", limit: "1750" },
+  { category: "BILLS", limit: "300" },
+  { category: "GROCERIES", limit: "500" },
+  { category: "DINING", limit: "425" },
   { category: "TRANSPORTATION", limit: "275" },
-  { category: "GENERAL_MERCHANDISE", limit: "250" },
+  { category: "SHOPPING", limit: "250" },
   { category: "ENTERTAINMENT", limit: "40" },
-  { category: "PERSONAL_CARE", limit: "45" },
+  { category: "HEALTH", limit: "75" },
 ];
 
 // ── small helpers ───────────────────────────────────────────────────────────

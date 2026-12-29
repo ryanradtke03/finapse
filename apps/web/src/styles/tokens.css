@@ -53,6 +53,28 @@
   --radius-hero-lg: 48px;
 }
 
+/*
+ * One color per main category; subcategories share it. `static` because the
+ * names are put together in lib/categories.ts, where Tailwind can't see them.
+ */
+@theme static {
+  --color-category-income: #6cd655;
+  --color-category-housing: #5b9cf5;
+  --color-category-bills: #f0c245;
+  --color-category-groceries: #a3c94a;
+  --color-category-dining: #f58b4c;
+  --color-category-transportation: #3cc3d4;
+  --color-category-shopping: #b58cf8;
+  --color-category-entertainment: #f472b6;
+  --color-category-health: #ef6b6b;
+  --color-category-personal-care: #d9a5e8;
+  --color-category-travel: #2dbf9f;
+  --color-category-debt-and-fees: #b98d63;
+  --color-category-transfers: #8593ad;
+  --color-category-other: #a3a3a3;
+  --color-category-custom: #e5d9b6;
+}
+
 /* Windows too short for roomy spacing, such as a laptop browser with toolbars. */
 @custom-variant short (@media (height < 52rem));
 

@@ -1,5 +1,6 @@
 import type { NextFunction, Request, Response } from "express";
 import { z } from "zod";
+import { categorySchema } from "../../lib/categories";
 import {
   createTransaction,
   deleteTransaction,
@@ -24,8 +25,16 @@ export async function getTransactionHandler(
   next: NextFunction,
 ) {
   try {
-    const { accountId, startDate, endDate, search, category, limit, cursor } =
-      req.query;
+    const {
+      accountId,
+      startDate,
+      endDate,
+      search,
+      category,
+      subscriptions,
+      limit,
+      cursor,
+    } = req.query;
 
     const result = await getTransactionsList({
       userId: req.user!.id,
@@ -34,6 +43,7 @@ export async function getTransactionHandler(
       endDate: endDate as string | undefined,
       search: search as string | undefined,
       category: parseArrayParam(category),
+      subscriptions: subscriptions === "true",
       limit: limit ? Number(limit) : undefined, // query params arrive as strings
       cursor: cursor as string | undefined,
     });
@@ -69,7 +79,7 @@ const createSchema = z.object({
     .string()
     .refine((s) => !Number.isNaN(Date.parse(s)), "A valid date is required"),
   name: z.string().trim().min(1, "Description is required"),
-  category: z.string().min(1, "Category is required"),
+  category: categorySchema,
   notes: z.string().trim().nullable().optional(),
   tags: z.array(z.string()).optional(),
 });
@@ -110,7 +120,7 @@ export async function createTransactionHandler(
 const updateSchema = z
   .object({
     // `category` maps to the user override (userCategory); null clears it.
-    category: z.string().min(1).nullable().optional(),
+    category: categorySchema.nullable().optional(),
     notes: z.string().nullable().optional(),
     tags: z.array(z.string()).optional(),
     // When set with a non-null category, also create a merchant rule.
@@ -193,7 +203,8 @@ export async function getTransactionSummaryHandler(
 ) {
   try {
     const userId = req.user!.id;
-    const { startDate, endDate, accountId, category } = req.query;
+    const { startDate, endDate, accountId, category, subscriptions } =
+      req.query;
 
     const params = {
       userId,
@@ -201,6 +212,7 @@ export async function getTransactionSummaryHandler(
       endDate: endDate as string | undefined,
       accountId: parseArrayParam(accountId),
       category: parseArrayParam(category),
+      subscriptions: subscriptions === "true",
     };
 
     const summary = await getTransactionSummary(params);

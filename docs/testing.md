@@ -11,10 +11,10 @@ root as `npm run test`). Test files live next to the code they cover, under `__t
   same scenarios as `sandbox-test-data.json` below: true-positive chains, the category
   eligibility gate, the 3-occurrence minimum, a mid-chain amount-tolerance break, and
   cross-account isolation.
-- `src/features/transaction/__tests__/category-resolution.test.ts` — covers
-  `resolveEffectiveCategory` (override > subscription > detail > primary precedence) and
-  `buildDetailedCategoryWhere` (the SUBSCRIPTION sentinel branch and the legacy
-  primary-category fallback).
+- `src/lib/__tests__/categories.test.ts` — covers the mapping from Plaid's categories to
+  Finapse's, the matching query filter, and validation of categories sent by a client.
+- `src/features/transaction/__tests__/transaction.service.test.ts` — covers merchant rule
+  matching and `summarize`, which leaves transfers out of the totals.
 - `src/features/plaid/__tests__/plaid.webhook.test.ts` — covers `routeWebhook`, the pure
   function that maps a Plaid `webhook_type` + `webhook_code` (+ error code) to an action
   (`sync` / `reauth` / `ignore`), kept I/O-free so the routing logic is tested without

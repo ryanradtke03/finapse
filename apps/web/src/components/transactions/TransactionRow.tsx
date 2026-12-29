@@ -1,6 +1,5 @@
 import type { Transaction } from "@finapse/types";
 import { formatShortDate } from "../../lib/format";
-import { getEffectiveCategory } from "../../lib/transactionCategories";
 import { getMerchantName } from "../../lib/transactions";
 import { CategoryLabel } from "../ui/CategoryLabel";
 import { TransactionAmount } from "./TransactionAmount";
@@ -28,8 +27,9 @@ export function TransactionRow({
           {getMerchantName(transaction)}
         </span>
         <span className="flex min-w-0 text-[13px] text-muted">
-          <CategoryLabel category={getEffectiveCategory(transaction)}>
+          <CategoryLabel category={transaction.effectiveCategory}>
             {showDate && ` · ${formatShortDate(transaction.date)}`}
+            {transaction.isRecurring && " · Subscription"}
           </CategoryLabel>
         </span>
       </span>

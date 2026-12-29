@@ -1,7 +1,8 @@
 import { z } from "zod";
+import { categorySchema } from "../../lib/categories";
 
 export const createBudgetSchema = z.object({
-  category: z.string().min(1),
+  category: categorySchema,
   limitAmount: z.string(),
   periodStart: z.string(),
 });

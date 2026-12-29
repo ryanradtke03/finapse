@@ -1,8 +1,5 @@
 import type { ReactNode } from "react";
-import {
-  getTransactionCategoryColor,
-  getTransactionCategoryLabel,
-} from "../../lib/transactionCategories";
+import { getCategoryColor, getCategoryLabel } from "../../lib/categories";
 
 interface CategoryLabelProps {
   category: string;
@@ -16,10 +13,10 @@ export function CategoryLabel({ category, children }: CategoryLabelProps) {
     <span className="inline-flex max-w-full min-w-0 items-center gap-2">
       <span
         className="size-[7px] shrink-0 rounded-full"
-        style={{ backgroundColor: getTransactionCategoryColor(category) }}
+        style={{ backgroundColor: getCategoryColor(category) }}
       />
       <span className="truncate">
-        {getTransactionCategoryLabel(category)}
+        {getCategoryLabel(category)}
         {children}
       </span>
     </span>

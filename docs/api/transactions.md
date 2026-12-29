@@ -7,6 +7,9 @@ All routes are mounted under `/api/v1/transaction` and **require authentication*
 (inflow). Summary totals reflect the entire filtered set, and Dashboard/summary
 math excludes internal transfers and card payments.
 
+Category ids are listed in `packages/types/src/index.ts`. `effectiveCategory` is the
+one to show: the user's choice (`userCategory`), else Plaid's mapped to ours.
+
 ---
 
 ## `GET /transaction`
@@ -21,7 +24,8 @@ filtered set.
 | `accountId`           | string \| string[]| —       | One or more accounts               |
 | `startDate` / `endDate` | string (ISO date) | —     | Inclusive date range               |
 | `search`              | string            | —       | Case-insensitive name / merchant   |
-| `category`            | string \| string[]| —       | One or more categories             |
+| `category`            | string \| string[]| —       | One or more category ids. A main category includes its subcategories |
+| `subscriptions`       | `true`            | —       | Only transactions tagged as subscriptions |
 | `limit`               | number            | `20`    | Page size, hard cap `100`          |
 | `cursor`              | string            | —       | Cursor from a prior response       |
 
@@ -30,7 +34,7 @@ filtered set.
 ```json
 {
   "transactions": [
-    { "id": "t_1", "date": "2026-08-05T00:00:00.000Z", "name": "Netflix", "merchantName": "Netflix", "amount": "15.49", "category": "Subscription", "accountId": "a_1", "pending": false }
+    { "id": "t_1", "date": "2026-08-05T00:00:00.000Z", "name": "Netflix", "merchantName": "Netflix", "amount": "15.49", "effectiveCategory": "ENTERTAINMENT", "isRecurring": true, "accountId": "a_1", "pending": false }
   ],
   "nextCursor": "t_1",
   "totalAmount": 3473.01,
@@ -56,12 +60,12 @@ Create a manual transaction (`source = MANUAL`).
 | `amount`    | number   | yes      | Signed, non-zero (positive = expense)          |
 | `date`      | string   | yes      | Parseable date                                 |
 | `name`      | string   | yes      | Description                                    |
-| `category`  | string   | yes      |                                                |
+| `category`  | string   | yes      | A category id, such as `HOUSING_RENT`          |
 | `notes`     | string   | no       | Nullable                                       |
 | `tags`      | string[] | no       |                                                |
 
 ```json
-{ "accountId": "a_1", "amount": 42.5, "date": "2026-08-05", "name": "Farmers Market", "category": "Groceries" }
+{ "accountId": "a_1", "amount": 42.5, "date": "2026-08-05", "name": "Farmers Market", "category": "GROCERIES" }
 ```
 
 **Response** `201 Created` → `{ "transaction": { ... } }`
@@ -74,14 +78,14 @@ Create a manual transaction (`source = MANUAL`).
 
 Aggregated spending/income for the dashboard.
 
-**Query parameters:** `startDate`, `endDate`, `accountId` (multi), `category` (multi).
+**Query parameters:** `startDate`, `endDate`, `accountId` (multi), `category` (multi), `subscriptions`.
 
 **Response** `200 OK`
 
 ```json
 {
   "summary": {
-    "byCategory": [ { "category": "Subscription", "total": 1937.0 } ],
+    "byCategory": [ { "category": "HOUSING_RENT", "total": 1750.0, "count": 1 } ],
     "byDay": [ { "date": "2026-08-01", "spending": 120.0, "income": 0 } ],
     "totalSpent": 3473.01,
     "totalIncome": 4800.0
@@ -99,7 +103,7 @@ curl "http://localhost:3001/api/v1/transaction/summary?startDate=2026-08-01&endD
 
 Distinct categories present in the caller's transactions (for filter menus).
 
-**Response** `200 OK` → `{ "categories": ["Subscription", "Groceries", "Dining", ...] }`
+**Response** `200 OK` → `{ "categories": ["DINING", "GROCERIES", "HOUSING_RENT", ...] }`
 
 ---
 
@@ -127,7 +131,7 @@ Update the user category, notes, or tags. Optionally create a merchant rule.
 | `applyToMerchant` | `"future"` \| `"all"` | Also create a merchant rule; `"all"` back-fills existing rows |
 
 ```json
-{ "category": "Dining", "applyToMerchant": "all" }
+{ "category": "DINING", "applyToMerchant": "all" }
 ```
 
 **Response** `200 OK` → `{ "transaction": { ... } }`

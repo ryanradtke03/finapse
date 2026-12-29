@@ -21,6 +21,7 @@ import { useTransactionSummary } from "../hooks/useTransactions";
 import {
   describeMonth,
   getBudgetUsage,
+  getTotalLimit,
   getUnbudgeted,
   getUsageTone,
 } from "../lib/budgets";
@@ -49,7 +50,7 @@ export default function Budgets() {
 
   const usage = getBudgetUsage(budgets, byCategory);
   const unbudgeted = getUnbudgeted(budgets, byCategory);
-  const limit = usage.reduce((sum, u) => sum + u.limit, 0);
+  const limit = getTotalLimit(budgets);
   const hasBudgets = ready && budgets.length > 0;
 
   const hero = hasBudgets

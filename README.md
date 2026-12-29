@@ -19,7 +19,7 @@ Built as a full-stack project: a TypeScript monorepo with a React front end, an 
 - **Bank connections via Plaid** — link accounts through Plaid Link.
 - **Transaction sync** — pulls accounts and transactions, with an optional signed webhook receiver for auto-sync.
 - **Spending dashboard** — spending/income/net totals, spending-by-category breakdown, and a spending-over-time chart. Internal transfers and credit-card payments are excluded so totals reflect real spending, not money moved between your own accounts.
-- **Smart categorization** — Plaid's personal-finance categories, a recurring/subscription heuristic, and per-transaction overrides. Recategorizing a transaction can apply that category to every transaction from the same merchant (past and future).
+- **Smart categorization** — a short list of categories with optional subcategories (Rent within Housing), filled in from Plaid's data, a subscription tag, and per-transaction overrides. Recategorizing a transaction can apply that category to every transaction from the same merchant (past and future).
 - **Budgets** — per-category monthly budgets with spent-vs-limit tracking.
 - **Auth** — email/password (bcrypt + JWT in HTTP-only cookies) and Google OAuth, with email verification and password reset.
 

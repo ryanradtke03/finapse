@@ -1,10 +1,10 @@
 import type { Transaction } from "@finapse/types";
 import { useAccounts } from "../../hooks/useAccounts";
 import { formatShortDate } from "../../lib/format";
-import { getEffectiveCategory } from "../../lib/transactionCategories";
 import { getMerchantName } from "../../lib/transactions";
 import { CategoryLabel } from "../ui/CategoryLabel";
 import { Panel } from "../ui/Panel";
+import { Tag } from "../ui/Tag";
 import { TransactionAmount } from "./TransactionAmount";
 
 interface TransactionTableProps {
@@ -56,13 +56,16 @@ export function TransactionTable({
                   {/* For keyboards. Its click bubbles up to the row. */}
                   <button
                     type="button"
-                    className="block w-full truncate px-2 py-4.5 text-left focus-visible:-outline-offset-2"
+                    className="flex w-full items-center gap-3 px-2 py-4 text-left focus-visible:-outline-offset-2"
                   >
-                    {getMerchantName(transaction)}
+                    <span className="truncate py-0.5">
+                      {getMerchantName(transaction)}
+                    </span>
+                    {transaction.isRecurring && <Tag>Subscription</Tag>}
                   </button>
                 </th>
                 <td className="px-2">
-                  <CategoryLabel category={getEffectiveCategory(transaction)} />
+                  <CategoryLabel category={transaction.effectiveCategory} />
                 </td>
                 <td className="px-2 py-2 wrap-anywhere">
                   {accountLabels.get(transaction.accountId)}

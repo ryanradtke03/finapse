@@ -63,12 +63,12 @@ Data hooks in `hooks/` wrap these with TanStack Query for caching, pagination (`
 
 ## Key Screens
 
-- **Dashboard** — total balance, spending and income totals, category breakdown, and a running total of spending against the period before (transfers and card payments excluded from totals).
+- **Dashboard** — total balance, spending and income totals, spending by main category (open one to see its subcategories), and a running total of spending against the period before (transfers and card payments excluded from totals).
 - **Transactions** — searchable, filterable, paginated list with a running total for the filtered set; a detail sheet for recategorizing (with the optional "apply to all from this merchant" rule), notes, and tags.
-- **Budgets** — per-category monthly budgets with spent-vs-limit.
+- **Budgets** — monthly budgets per main category or subcategory, with spent-vs-limit.
 - **Accounts** — connected banks and the Plaid Link flow.
 
 ## Notes
 
-- Category display mirrors the backend's effective-category resolution (see `lib/transactionCategories.ts` and `docs/architecture.md`).
+- The API decides each transaction's category (`effectiveCategory`). Names and subcategories are in `lib/categories.ts`, colors in `styles/tokens.css` (see `docs/architecture.md`).
 - Environment: `apps/web/.env` needs `VITE_API_URL` (defaults to `http://localhost:3001`).

@@ -41,6 +41,10 @@ export function TransactionFilterBar({
         <CategoryFilter
           values={filters.category ?? []}
           onChange={(category) => setFilters({ category })}
+          subscriptionsOnly={filters.subscriptions === "true"}
+          onSubscriptionsOnlyChange={(only) =>
+            setFilters({ subscriptions: only ? "true" : null })
+          }
         />
       </div>
       {hasActiveFilters && (

@@ -1,12 +1,10 @@
 import { Plus } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useAccounts } from "../../hooks/useAccounts";
-import { useCustomCategoryOptions } from "../../hooks/useCategoryOptions";
 import { useCreateTransaction } from "../../hooks/useTransactions";
 import { todayISO } from "../../lib/dateRanges";
 import { getErrorMessage } from "../../lib/errors";
 import { parseTags } from "../../lib/tags";
-import { TRANSACTION_CATEGORY_OPTIONS } from "../../lib/transactionCategories";
 import { Button } from "../ui/Button";
 import { CategorySelect } from "../ui/CategorySelect";
 import { Field, TextAreaField, TextField } from "../ui/Field";
@@ -27,7 +25,6 @@ interface TransactionCreateFormProps {
 
 export function TransactionCreateForm({ onDone }: TransactionCreateFormProps) {
   const { accountOptions } = useAccounts();
-  const customOptions = useCustomCategoryOptions();
   const create = useCreateTransaction();
   const formRef = useRef<HTMLFormElement>(null);
 
@@ -139,8 +136,6 @@ export function TransactionCreateForm({ onDone }: TransactionCreateFormProps) {
               {...control}
               value={values.category}
               onChange={(value) => setValue("category", value)}
-              options={TRANSACTION_CATEGORY_OPTIONS}
-              customOptions={customOptions}
               placeholder="Choose"
             />
           )}

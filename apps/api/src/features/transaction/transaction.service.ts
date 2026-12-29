@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
-import { Prisma } from "@prisma/client";
+import { Prisma, type Transaction } from "@prisma/client";
 import { prisma } from "../../db/prisma";
+import { buildCategoryWhere, resolveCategory } from "../../lib/categories";
 
 interface GetTransactionsParams {
   userId: string;
@@ -9,6 +10,7 @@ interface GetTransactionsParams {
   endDate?: string;
   search?: string;
   category?: string[];
+  subscriptions?: boolean;
   limit?: number;
   cursor?: string;
 }
@@ -21,6 +23,7 @@ export async function getTransactionsList(params: GetTransactionsParams) {
     endDate,
     search,
     category,
+    subscriptions,
     limit,
     cursor,
   } = params;
@@ -42,8 +45,10 @@ export async function getTransactionsList(params: GetTransactionsParams) {
   }
 
   if (category && category.length > 0) {
-    and.push(buildDetailedCategoryWhere(category, recurringIds));
+    and.push(buildCategoryWhere(category));
   }
+
+  if (subscriptions) and.push({ id: { in: Array.from(recurringIds) } });
 
   const where: Prisma.TransactionWhereInput = {
     ...buildOwnershipWhere(userId),
@@ -72,59 +77,26 @@ export async function getTransactionsList(params: GetTransactionsParams) {
 
   const nextCursor = rows.length === take ? rows[rows.length - 1].id : null;
 
-  // Overlay the heuristic recurring flag (see getRecurringTransactionIds) —
-  // the stored isRecurring column is never populated by sync today.
-  const transactions = rows.map((t) => ({
-    ...t,
-    isRecurring: recurringIds.has(t.id),
-  }));
-
   return {
-    transactions,
+    transactions: rows.map((row) => withDerivedFields(row, recurringIds)),
     nextCursor,
     totalAmount: totals._sum.amount?.toNumber() ?? 0,
     totalCount: totals._count,
   };
 }
 
-// Detailed-level match, used by both the Transactions page (multi-select)
-// and getTransactionSummary (Dashboard multi-select; Budgets passes none).
-// Falls back to the primary category for older rows
-// synced before personalFinanceCategoryDetail was populated, AND for
-// Budget.category values stored back when budgets were primary-level only
-// (e.g. "FOOD_AND_DRINK") — the primary-column branch below matches every
-// detailed row under that bucket, so old budgets keep working unchanged. A
-// "SUBSCRIPTION" value is a sentinel matched against the heuristic
-// recurringIds set rather than a stored column.
-//
-// Exported (rather than module-private) purely so it can be unit tested
-// without a live DB — it just builds a plain WhereInput object, no I/O.
-export function buildDetailedCategoryWhere(
-  categories: string[],
+// Adds what isn't stored: the category to show, and the subscription tag. The
+// isRecurring column is never populated by sync, so the heuristic replaces it
+// (see getRecurringTransactionIds).
+function withDerivedFields<T extends Transaction>(
+  row: T,
   recurringIds: Set<string>,
-): Prisma.TransactionWhereInput {
-  const conditions: Prisma.TransactionWhereInput[] = categories.map(
-    (value) => {
-      if (value === "SUBSCRIPTION") {
-        return { id: { in: Array.from(recurringIds) } };
-      }
-      return {
-        OR: [
-          { userCategory: value },
-          { userCategory: null, personalFinanceCategoryDetail: value },
-          // Primary-level fallback. Deliberately NOT conditioned on detail
-          // being null — Dashboard/Budgets still send primary values (e.g.
-          // "FOOD_AND_DRINK") here via TransactionFilters.category, and
-          // those need to keep matching every row in that primary bucket
-          // even once personalFinanceCategoryDetail is populated on newly
-          // synced rows, not just old pre-detail ones.
-          { userCategory: null, personalFinanceCategory: value },
-        ],
-      };
-    },
-  );
-
-  return conditions.length > 0 ? { OR: conditions } : {};
+) {
+  return {
+    ...row,
+    effectiveCategory: resolveCategory(row),
+    isRecurring: recurringIds.has(row.id),
+  };
 }
 
 const RECURRING_MIN_GAP_DAYS = 25;
@@ -149,9 +121,7 @@ const SUBSCRIPTION_ELIGIBLE_CATEGORIES = new Set([
 // Detailed categories that pass the primary gate above but aren't
 // subscriptions in any useful sense. Rent is the case that matters: it's the
 // most reliably monthly, identical-amount charge a person has, so it flags
-// every time — and because getDisplayCategory replaces a flagged row's
-// category with the SUBSCRIPTION sentinel, the rent line stops reading as
-// rent. Utilities in the same primary bucket (internet, phone) are left
+// every time, and nobody calls their rent a subscription. Utilities in the same primary bucket (internet, phone) are left
 // eligible: those genuinely are subscriptions.
 //
 // This is checked against personalFinanceCategoryDetail, which unlike the
@@ -330,32 +300,23 @@ async function getRecurringTransactionIds(userId: string): Promise<Set<string>> 
   return ids;
 }
 
-// Distinct effective categories across the user's transactions, for the
-// Transactions page's category filter. Detailed-level, same as
-// getTransactionSummary's byCategory.
-export async function getDistinctCategories(userId: string): Promise<string[]> {
-  const [rows, recurringIds] = await Promise.all([
-    prisma.transaction.findMany({
-      where: buildOwnershipWhere(userId),
-      select: {
-        userCategory: true,
-        personalFinanceCategoryDetail: true,
-        personalFinanceCategory: true,
-      },
-    }),
-    getRecurringTransactionIds(userId),
-  ]);
+// Distinct categories across the user's transactions, for the category filter.
+export async function getDistinctCategories(userId: string) {
+  const rows = await prisma.transaction.findMany({
+    where: buildOwnershipWhere(userId),
+    distinct: [
+      "userCategory",
+      "personalFinanceCategoryDetail",
+      "personalFinanceCategory",
+    ],
+    select: {
+      userCategory: true,
+      personalFinanceCategoryDetail: true,
+      personalFinanceCategory: true,
+    },
+  });
 
-  const set = new Set<string>();
-  for (const r of rows) {
-    const effective =
-      r.userCategory ?? r.personalFinanceCategoryDetail ?? r.personalFinanceCategory;
-    if (effective) set.add(effective);
-  }
-
-  const categories = Array.from(set).sort();
-  if (recurringIds.size > 0) categories.push("SUBSCRIPTION");
-  return categories;
+  return Array.from(new Set(rows.map(resolveCategory))).sort();
 }
 
 export async function getTransactionById(
@@ -387,7 +348,7 @@ export async function getTransactionById(
 
   const recurringIds = await getRecurringTransactionIds(userId);
 
-  return { ...transaction, isRecurring: recurringIds.has(transaction.id) };
+  return withDerivedFields(transaction, recurringIds);
 }
 
 // Stable key used to group a merchant's transactions for category rules.
@@ -485,7 +446,7 @@ export async function updateTransaction(
     }
   }
 
-  return updated;
+  return withDerivedFields(updated, await getRecurringTransactionIds(userId));
 }
 
 // Creates/updates the merchant rule and, when backfill is requested, applies it
@@ -602,7 +563,7 @@ export interface CreateTransactionInput {
 
 // Manual (non-Plaid) transaction entry (FIN-47). The account must belong to
 // the user; the chosen category is stored as the user override so it wins in
-// resolveEffectiveCategory just like a recategorized Plaid row.
+// resolveCategory just like a recategorized Plaid row.
 export async function createTransaction(
   userId: string,
   input: CreateTransactionInput,
@@ -640,86 +601,29 @@ export async function createTransaction(
 
   // Shape-compatible with getTransactionById; a brand-new row is never
   // flagged recurring (the heuristic needs 3+ occurrences).
-  return { ...created, isRecurring: false };
-}
-
-// Effective category for one row, mirroring the frontend's
-// getEffectiveCategory (transactionCategories.ts) so Dashboard/Budgets group
-// spending the same way Transactions displays it: an explicit user override
-// always wins, then the recurring/subscription heuristic, then Plaid's
-// detailed category, then its primary category.
-export function resolveEffectiveCategory(
-  row: {
-    id: string;
-    userCategory: string | null;
-    personalFinanceCategoryDetail: string | null;
-    personalFinanceCategory: string | null;
-  },
-  recurringIds: Set<string>,
-): string {
-  if (row.userCategory) return row.userCategory;
-  if (recurringIds.has(row.id)) return "SUBSCRIPTION";
-  return (
-    row.personalFinanceCategoryDetail ?? row.personalFinanceCategory ?? "UNCATEGORIZED"
-  );
-}
-
-// Plaid categories that represent money moving between the user's own accounts
-// or paying down a card — NOT consumption. Excluded from Dashboard
-// spending/income totals so investment/retirement contributions (a TRANSFER_OUT
-// detail) and credit-card payments don't inflate the numbers. Excluding card
-// payments also prevents double-counting: card purchases are already captured on
-// the card account, so counting the checking->card payment too would count the
-// same spending twice. These rows still appear on the Transactions list.
-const NON_SPENDING_PRIMARY_CATEGORIES = ["TRANSFER_IN", "TRANSFER_OUT"];
-const NON_SPENDING_DETAIL_CATEGORIES = ["LOAN_PAYMENTS_CREDIT_CARD_PAYMENT"];
-
-// Excludes transfer/card-payment rows unless the user has explicitly
-// recategorized them (userCategory override wins, matching
-// resolveEffectiveCategory precedence). Exported for unit testing.
-export function buildExcludeTransfersWhere(): Prisma.TransactionWhereInput {
-  return {
-    NOT: {
-      userCategory: null,
-      OR: [
-        { personalFinanceCategory: { in: NON_SPENDING_PRIMARY_CATEGORIES } },
-        {
-          personalFinanceCategoryDetail: { in: NON_SPENDING_DETAIL_CATEGORIES },
-        },
-      ],
-    },
-  };
+  return withDerivedFields(created, new Set());
 }
 
 export async function getTransactionSummary(params: GetSummaryParams) {
-  const { userId, startDate, endDate, accountId, category } = params;
+  const { userId, startDate, endDate, accountId, category, subscriptions } =
+    params;
 
-  const recurringIds = await getRecurringTransactionIds(userId);
+  const and: Prisma.TransactionWhereInput[] = [];
+  if (category?.length) and.push(buildCategoryWhere(category));
+  if (subscriptions) {
+    const recurringIds = await getRecurringTransactionIds(userId);
+    and.push({ id: { in: Array.from(recurringIds) } });
+  }
 
-  // When no explicit category filter is active, drop transfers/card payments
-  // so the headline totals reflect real spending. If the user explicitly
-  // selects a category (even a transfer one), honor that selection instead.
-  const categoryOrTransferWhere = category?.length
-    ? buildDetailedCategoryWhere(category, recurringIds)
-    : buildExcludeTransfersWhere();
-
-  const baseWhere: Prisma.TransactionWhereInput = {
-    ...buildOwnershipWhere(userId),
-    ...buildDateWhere(startDate, endDate),
-    ...(accountId && accountId.length > 0 && { accountId: { in: accountId } }),
-    ...categoryOrTransferWhere,
-    amount: { gt: 0 },
-  };
-
-  // Aggregated in JS rather than a Prisma groupBy — grouping by the
-  // *effective* category (override > subscription heuristic > detail >
-  // primary) isn't expressible as a single SQL groupBy since the heuristic
-  // lives outside the DB. Fine at personal-app transaction volumes, same
-  // tradeoff as getByDaySummary below.
-  const spendingRows = await prisma.transaction.findMany({
-    where: baseWhere,
+  const rows = await prisma.transaction.findMany({
+    where: {
+      ...buildOwnershipWhere(userId),
+      ...buildDateWhere(startDate, endDate),
+      ...(accountId?.length && { accountId: { in: accountId } }),
+      AND: and,
+    },
     select: {
-      id: true,
+      date: true,
       amount: true,
       userCategory: true,
       personalFinanceCategoryDetail: true,
@@ -727,83 +631,64 @@ export async function getTransactionSummary(params: GetSummaryParams) {
     },
   });
 
-  const merged = new Map<string, { total: number; count: number }>();
-  for (const row of spendingRows) {
-    const key = resolveEffectiveCategory(row, recurringIds);
-    const existing = merged.get(key);
-    merged.set(key, {
-      total: (existing?.total ?? 0) + row.amount.toNumber(),
-      count: (existing?.count ?? 0) + 1,
-    });
-  }
-
-  const byCategory = Array.from(merged.entries())
-    .map(([category, data]) => ({ category, ...data }))
-    .sort((a, b) => b.total - a.total);
-
-  const totalSpent = byCategory.reduce((sum, row) => sum + row.total, 0);
-
-  const incomeWhere: Prisma.TransactionWhereInput = {
-    ...buildOwnershipWhere(userId),
-    ...buildDateWhere(startDate, endDate),
-    ...(accountId && accountId.length > 0 && { accountId: { in: accountId } }),
-    ...categoryOrTransferWhere,
-    amount: { lt: 0 },
-  };
-
-  const incomeAgg = await prisma.transaction.aggregate({
-    where: incomeWhere,
-    _sum: { amount: true },
-  });
-
-  const byDay = await getByDaySummary(baseWhere, incomeWhere);
-
-  return {
-    byCategory,
-    byDay,
-    totalSpent,
-    totalIncome: Math.abs(incomeAgg._sum.amount?.toNumber() ?? 0),
-  };
+  return summarize(
+    rows.map((row) => ({
+      date: row.date,
+      amount: row.amount.toNumber(),
+      category: resolveCategory(row),
+    })),
+    // Asking for a category by name shows it, even Transfers.
+    { includeTransfers: Boolean(category?.length) },
+  );
 }
 
-// Buckets spending/income transactions by calendar day for the "spending
-// over time" chart. Bucketing happens in JS rather than a Prisma groupBy
-// (which can't group by a truncated date expression) — fine at personal-app
-// transaction volumes.
-async function getByDaySummary(
-  spendingWhere: Prisma.TransactionWhereInput,
-  incomeWhere: Prisma.TransactionWhereInput,
-): Promise<{ date: string; spending: number; income: number }[]> {
-  const [spendingRows, incomeRows] = await Promise.all([
-    prisma.transaction.findMany({
-      where: spendingWhere,
-      select: { date: true, amount: true },
-    }),
-    prisma.transaction.findMany({
-      where: incomeWhere,
-      select: { date: true, amount: true },
-    }),
-  ]);
+/**
+ * Totals per category and per day. Transfers are money moving between the
+ * user's own accounts or paying off a card, not spending or income, so they are
+ * left out unless asked for. Exported for unit testing.
+ */
+export function summarize(
+  rows: { date: Date; amount: number; category: string }[],
+  { includeTransfers }: { includeTransfers: boolean },
+) {
+  const categories = new Map<string, { total: number; count: number }>();
+  const days = new Map<string, { spending: number; income: number }>();
+  let totalSpent = 0;
+  let totalIncome = 0;
 
-  const byDate = new Map<string, { spending: number; income: number }>();
+  for (const { date, amount, category } of rows) {
+    if (amount === 0) continue;
+    if (category === "TRANSFERS" && !includeTransfers) continue;
 
-  for (const row of spendingRows) {
-    const key = row.date.toISOString().slice(0, 10);
-    const entry = byDate.get(key) ?? { spending: 0, income: 0 };
-    entry.spending += row.amount.toNumber();
-    byDate.set(key, entry);
+    const dayKey = date.toISOString().slice(0, 10);
+    const day = days.get(dayKey) ?? { spending: 0, income: 0 };
+    days.set(dayKey, day);
+
+    if (amount < 0) {
+      day.income -= amount;
+      totalIncome -= amount;
+      continue;
+    }
+
+    day.spending += amount;
+    totalSpent += amount;
+    const entry = categories.get(category) ?? { total: 0, count: 0 };
+    entry.total += amount;
+    entry.count += 1;
+    categories.set(category, entry);
   }
 
-  for (const row of incomeRows) {
-    const key = row.date.toISOString().slice(0, 10);
-    const entry = byDate.get(key) ?? { spending: 0, income: 0 };
-    entry.income += Math.abs(row.amount.toNumber());
-    byDate.set(key, entry);
-  }
-
-  return Array.from(byDate.entries())
-    .map(([date, data]) => ({ date, ...data }))
-    .sort((a, b) => a.date.localeCompare(b.date));
+  return {
+    byCategory: Array.from(categories, ([category, data]) => ({
+      category,
+      ...data,
+    })).sort((a, b) => b.total - a.total),
+    byDay: Array.from(days, ([date, data]) => ({ date, ...data })).sort(
+      (a, b) => a.date.localeCompare(b.date),
+    ),
+    totalSpent,
+    totalIncome,
+  };
 }
 
 interface GetSummaryParams {
@@ -812,6 +697,7 @@ interface GetSummaryParams {
   endDate?: string;
   accountId?: string[];
   category?: string[];
+  subscriptions?: boolean;
 }
 
 function buildOwnershipWhere(userId: string): Prisma.TransactionWhereInput {

@@ -6,8 +6,6 @@ import {
   useDeleteBudget,
   useUpdateBudget,
 } from "../../hooks/useBudgets";
-import { useCustomCategoryOptions } from "../../hooks/useCategoryOptions";
-import { BUDGET_CATEGORY_GROUPS } from "../../lib/budgetCategories";
 import {
   describeCategorySpending,
   formatLimit,
@@ -17,7 +15,7 @@ import {
 } from "../../lib/budgets";
 import { getErrorMessage } from "../../lib/errors";
 import { formatMonth } from "../../lib/format";
-import { getTransactionCategoryLabel } from "../../lib/transactionCategories";
+import { getCategoryLabel } from "../../lib/categories";
 import { Button } from "../ui/Button";
 import { CategorySelect } from "../ui/CategorySelect";
 import { ConfirmDialog } from "../ui/ConfirmDialog";
@@ -48,7 +46,6 @@ export function BudgetDialog({
   const createBudget = useCreateBudget();
   const updateBudget = useUpdateBudget();
   const deleteBudget = useDeleteBudget();
-  const customOptions = useCustomCategoryOptions();
 
   const [category, setCategory] = useState(budget?.category ?? defaultCategory);
   const [limit, setLimit] = useState(
@@ -89,7 +86,7 @@ export function BudgetDialog({
     return (
       <ConfirmDialog
         title="Delete this budget?"
-        description={`This removes your ${getTransactionCategoryLabel(budget.category)} limit for ${formatMonth(month.startDate)}. Your transactions stay.`}
+        description={`This removes your ${getCategoryLabel(budget.category)} limit for ${formatMonth(month.startDate)}. Your transactions stay.`}
         confirmLabel="Delete budget"
         pendingLabel="Deleting…"
         onConfirm={async () => {
@@ -114,8 +111,7 @@ export function BudgetDialog({
               id={id}
               value={category}
               onChange={setCategory}
-              groups={BUDGET_CATEGORY_GROUPS}
-              customOptions={customOptions}
+              spendingOnly
             />
           )}
         </Field>

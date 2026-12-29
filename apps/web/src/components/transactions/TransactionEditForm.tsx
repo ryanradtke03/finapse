@@ -1,14 +1,9 @@
 import type { Transaction } from "@finapse/types";
 import { useState, type FormEvent } from "react";
 import type { TransactionPatch } from "../../api/transactions";
-import { useCustomCategoryOptions } from "../../hooks/useCategoryOptions";
 import { useUpdateTransaction } from "../../hooks/useTransactions";
 import { getErrorMessage } from "../../lib/errors";
 import { formatTags, parseTags } from "../../lib/tags";
-import {
-  getEffectiveCategory,
-  TRANSACTION_CATEGORY_OPTIONS,
-} from "../../lib/transactionCategories";
 import { getMerchantName } from "../../lib/transactions";
 import { Button } from "../ui/Button";
 import { CategorySelect } from "../ui/CategorySelect";
@@ -25,13 +20,12 @@ export function TransactionEditForm({
   transaction,
   onDone,
 }: TransactionEditFormProps) {
-  const initialCategory = getEffectiveCategory(transaction);
+  const initialCategory: string = transaction.effectiveCategory;
   const [category, setCategory] = useState(initialCategory);
   const [notes, setNotes] = useState(transaction.notes ?? "");
   const [tags, setTags] = useState(formatTags(transaction.tags));
   const [applyToMerchant, setApplyToMerchant] = useState(false);
   const [categoryError, setCategoryError] = useState("");
-  const customOptions = useCustomCategoryOptions();
   const update = useUpdateTransaction();
 
   const categoryChanged = category !== initialCategory;
@@ -78,8 +72,6 @@ export function TransactionEditForm({
               setCategory(value);
               setCategoryError("");
             }}
-            options={TRANSACTION_CATEGORY_OPTIONS}
-            customOptions={customOptions}
           />
         )}
       </Field>
