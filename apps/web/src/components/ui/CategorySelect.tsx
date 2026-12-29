@@ -4,13 +4,19 @@ import {
   isCustomCategory,
   normalizeCustomCategory,
 } from "../../lib/transactionCategories";
+import { fieldStyles } from "./fieldStyles";
+import { Select } from "./Select";
 
-export interface CategoryOption {
+interface CategoryOption {
   value: string;
   label: string;
 }
 
 interface CategorySelectProps {
+  /** These three come from `Field`: spread its `control` here. */
+  id?: string;
+  "aria-invalid"?: true;
+  "aria-describedby"?: string;
   value: string;
   onChange: (value: string) => void;
   /** Flat option list. Ignored when `groups` is provided. */
@@ -23,37 +29,34 @@ interface CategorySelectProps {
    */
   customOptions?: CategoryOption[];
   placeholder?: string;
-  autoFocus?: boolean;
-  className?: string;
 }
 
 // Not a real category — selecting it drops the field into free-text mode.
 const ADD_CUSTOM = "__add_custom__";
 
-const SELECT_CLASS =
-  "w-full rounded-md border border-brand-border-subtle bg-brand-bg px-2 py-2 text-sm text-brand-text focus:outline-none";
-
 /**
  * Category picker shared by the budget and transaction forms. Offers the
- * curated Plaid taxonomy plus a "＋ Custom category…" escape hatch that reveals
+ * curated Plaid taxonomy plus a "Add a custom category…" escape hatch that reveals
  * a text input. Custom input is canonicalized (normalizeCustomCategory) before
  * it leaves the component, so `value` is always something the backend can match
  * on — the visible draft stays human-friendly while the emitted value is the
  * CUSTOM_<SNAKE> token.
  */
 export function CategorySelect({
+  id,
+  "aria-invalid": ariaInvalid,
+  "aria-describedby": ariaDescribedby,
   value,
   onChange,
   options,
   groups,
   customOptions,
-  placeholder = "Select a category",
-  autoFocus,
-  className = "",
+  placeholder = "Choose a category",
 }: CategorySelectProps) {
   const knownValues = useMemo(() => {
     const set = new Set<string>();
-    if (groups) for (const [, opts] of groups) for (const o of opts) set.add(o.value);
+    if (groups)
+      for (const [, opts] of groups) for (const o of opts) set.add(o.value);
     if (options) for (const o of options) set.add(o.value);
     if (customOptions) for (const o of customOptions) set.add(o.value);
     return set;
@@ -101,15 +104,19 @@ export function CategorySelect({
   // legacy primary-level budget ("FOOD_AND_DRINK"). Keep it selectable so
   // editing doesn't silently blank it.
   const showLegacyOption =
-    !customMode && !!value && !knownValues.has(value) && !isCustomCategory(value);
+    !customMode &&
+    !!value &&
+    !knownValues.has(value) &&
+    !isCustomCategory(value);
 
   return (
     <div className="flex flex-col gap-2">
-      <select
+      <Select
+        id={id}
+        aria-invalid={ariaInvalid}
+        aria-describedby={ariaDescribedby}
         value={customMode ? ADD_CUSTOM : value}
         onChange={(e) => handleSelect(e.target.value)}
-        autoFocus={autoFocus}
-        className={`${SELECT_CLASS} ${className}`}
       >
         <option value="" disabled>
           {placeholder}
@@ -141,15 +148,16 @@ export function CategorySelect({
         {showLegacyOption && (
           <option value={value}>{getTransactionCategoryLabel(value)}</option>
         )}
-        <option value={ADD_CUSTOM}>＋ Custom category…</option>
-      </select>
+        <option value={ADD_CUSTOM}>Add a custom category…</option>
+      </Select>
 
       {customMode && (
         <input
           value={customDraft}
           onChange={(e) => handleDraft(e.target.value)}
           placeholder="e.g. Kids, Pets, Vacation fund"
-          className={SELECT_CLASS}
+          aria-label="Custom category name"
+          className={`h-13 ${fieldStyles}`}
           autoFocus
         />
       )}

@@ -11,7 +11,8 @@ export default defineConfig({
     // ("/api/v1"); an absolute VITE_API_URL bypasses this entirely.
     proxy: {
       "/api": {
-        target: process.env.VITE_DEV_API_PROXY_TARGET ?? "http://localhost:3001",
+        target:
+          process.env.VITE_DEV_API_PROXY_TARGET ?? "http://localhost:3001",
       },
     },
   },

@@ -160,7 +160,9 @@ const DETAILED_LABELS: Record<string, string> = {
 // sentinel (auto-derived, not user-assignable) are excluded.
 export const TRANSACTION_CATEGORY_OPTIONS: { value: string; label: string }[] =
   Object.entries(DETAILED_LABELS)
-    .filter(([value]) => value !== "SUBSCRIPTION" && !value.startsWith("INCOME"))
+    .filter(
+      ([value]) => value !== "SUBSCRIPTION" && !value.startsWith("INCOME"),
+    )
     .map(([value, label]) => ({ value, label }))
     .sort((a, b) => a.label.localeCompare(b.label));
 
@@ -251,7 +253,7 @@ export function getTransactionCategoryColor(value: string): string {
 // aren't in Plaid's taxonomy at all (e.g. "Kids", "Pets"). Stored on
 // Budget.category and Transaction.userCategory in a canonical form so a
 // budget line and the transactions assigned to it always match exactly.
-export const CUSTOM_PREFIX = "CUSTOM";
+const CUSTOM_PREFIX = "CUSTOM";
 
 // Canonicalize free-text custom-category input to CUSTOM_<UPPER_SNAKE>.
 // Case- and whitespace-insensitive so "Kids", "kids" and " KIDS " all collapse
@@ -332,6 +334,8 @@ export function getEffectiveCategory(t: {
   if (t.userCategory) return t.userCategory;
   if (t.isRecurring) return "SUBSCRIPTION";
   return (
-    t.personalFinanceCategoryDetail ?? t.personalFinanceCategory ?? "UNCATEGORIZED"
+    t.personalFinanceCategoryDetail ??
+    t.personalFinanceCategory ??
+    "UNCATEGORIZED"
   );
 }

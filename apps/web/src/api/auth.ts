@@ -1,169 +1,50 @@
 import type { AuthResponse, MeResponse } from "@finapse/types";
-import { apiBaseUrl } from "./index";
+import { apiBaseUrl, request } from "./client";
 
-export const login = async (email: string, password: string): Promise<AuthResponse> => {
-    const res = await fetch(`${apiBaseUrl}/auth/login`, {
-       method: "POST",
-       headers: {
-        "Content-Type": "application/json",
-       },
-       credentials: "include",
-       body: JSON.stringify({email, password}),
-    })
+export const googleAuthUrl = `${apiBaseUrl}/auth/google`;
 
-    if(!res.ok){
-        const error = await res.json();
-        throw error;
-    }
+export const login = (email: string, password: string) =>
+  request<AuthResponse>("/auth/login", {
+    method: "POST",
+    body: { email, password },
+  });
 
-    return res.json();
-}
+export const register = (email: string, password: string, fullName: string) =>
+  request<AuthResponse>("/auth/register", {
+    method: "POST",
+    body: { email, password, fullName },
+  });
 
-export const register = async(email: string, password: string, fullName: string): Promise<AuthResponse> => {
-    const res = await fetch(`${apiBaseUrl}/auth/register`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        credentials: "include",
-        body: JSON.stringify({ email, password, fullName }),
-      });
+export const me = () => request<MeResponse>("/auth/me");
 
-      if(!res.ok){
-        const error = await res.json();
-        throw error;
-    }
+export const logout = () => request("/auth/logout", { method: "POST" });
 
-    return res.json();
-}
+export const updateProfile = (fullName: string) =>
+  request<MeResponse>("/auth/me", { method: "PUT", body: { fullName } });
 
-export const me = async (): Promise<MeResponse> => {
-    const res = await fetch(`${apiBaseUrl}/auth/me`, {
-        credentials: "include",
-    });
+export const changePassword = (currentPassword: string, newPassword: string) =>
+  request("/auth/password", {
+    method: "PUT",
+    body: { currentPassword, newPassword },
+  });
 
-    if (!res.ok) {
-        throw new Error("Not authenticated");
-    }
+export const forgotPassword = (email: string) =>
+  request("/auth/forgot-password", { method: "POST", body: { email } });
 
-    return res.json();
-}
+export const resetPassword = (token: string, newPassword: string) =>
+  request("/auth/reset-password", {
+    method: "POST",
+    body: { token, newPassword },
+  });
 
-export const logout = async (): Promise<void> => {
-    const res = await fetch(`${apiBaseUrl}/auth/logout`, {
-        method: "POST",
-        credentials: "include",
-    });
+export const verifyEmail = (token: string) =>
+  request("/auth/verify-email", { method: "POST", body: { token } });
 
-    if (!res.ok) {
-        throw new Error("Logout failed");
-    }
-}
-
-export const updateProfile = async (fullName: string): Promise<MeResponse> => {
-    const res = await fetch(`${apiBaseUrl}/auth/me`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        credentials: "include",
-        body: JSON.stringify({ fullName }),
-    });
-
-    if (!res.ok) {
-        const error = await res.json();
-        throw error;
-    }
-
-    return res.json();
-}
-
-export const changePassword = async (
-    currentPassword: string,
-    newPassword: string,
-): Promise<void> => {
-    const res = await fetch(`${apiBaseUrl}/auth/password`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        credentials: "include",
-        body: JSON.stringify({ currentPassword, newPassword }),
-    });
-
-    if (!res.ok) {
-        const error = await res.json();
-        throw error;
-    }
-}
-
-export const forgotPassword = async (email: string): Promise<void> => {
-    const res = await fetch(`${apiBaseUrl}/auth/forgot-password`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        credentials: "include",
-        body: JSON.stringify({ email }),
-    });
-
-    if (!res.ok) {
-        const error = await res.json();
-        throw error;
-    }
-}
-
-export const resetPassword = async (
-    token: string,
-    newPassword: string,
-): Promise<void> => {
-    const res = await fetch(`${apiBaseUrl}/auth/reset-password`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        credentials: "include",
-        body: JSON.stringify({ token, newPassword }),
-    });
-
-    if (!res.ok) {
-        const error = await res.json();
-        throw error;
-    }
-}
-
-export const verifyEmail = async (token: string): Promise<void> => {
-    const res = await fetch(`${apiBaseUrl}/auth/verify-email`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        credentials: "include",
-        body: JSON.stringify({ token }),
-    });
-
-    if (!res.ok) {
-        const error = await res.json();
-        throw error;
-    }
-}
-
-export const resendVerification = async (): Promise<{ sent: boolean }> => {
-    const res = await fetch(`${apiBaseUrl}/auth/resend-verification`, {
-        method: "POST",
-        credentials: "include",
-    });
-
-    if (!res.ok) {
-        const error = await res.json();
-        throw error;
-    }
-
-    return res.json(); // { sent } — false if already verified
-}
+/** `sent` is false when the email was already verified. */
+export const resendVerification = () =>
+  request<{ sent: boolean }>("/auth/resend-verification", { method: "POST" });
 
 // Named deleteUserAccount (not deleteAccount) to avoid ambiguity with
 // api/plaid.ts's deleteAccount, which deletes a single linked bank account.
-export const deleteUserAccount = async (): Promise<void> => {
-    const res = await fetch(`${apiBaseUrl}/auth/me`, {
-        method: "DELETE",
-        credentials: "include",
-    });
-
-    if (!res.ok) {
-        const error = await res.json();
-        throw error;
-    }
-}
-
-export const googleAuthUrl = `${apiBaseUrl}/auth/google`;
+export const deleteUserAccount = () =>
+  request("/auth/me", { method: "DELETE" });

@@ -16,6 +16,12 @@ export const TIME_FRAME_OPTIONS: TimeFrameOption[] = [
   { value: "3m", label: "Last 3 months" },
 ];
 
+const PERIOD_PRESETS = ["today", "week", "month"];
+
+export function isPeriodPreset(preset: string): boolean {
+  return PERIOD_PRESETS.includes(preset);
+}
+
 // Local-time YYYY-MM-DD (not UTC) so "today" matches the user's calendar day.
 function iso(d: Date): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;

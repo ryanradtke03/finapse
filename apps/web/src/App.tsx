@@ -1,50 +1,68 @@
+import { lazy, Suspense } from "react";
 import { Route, Routes } from "react-router-dom";
-import AppLayout from "./components/AppLayout";
-import ProtectedRoute from "./components/ProtectedRoute";
-import About from "./pages/About";
-import Accounts from "./pages/Accounts";
-import Blog from "./pages/Blog";
-import Budgets from "./pages/Budgets";
-import Contact from "./pages/Contact";
-import Dashboard from "./pages/Dashboard";
-import Features from "./pages/Features";
+import AppLayout from "./components/layout/AppLayout";
+import ProtectedRoute from "./components/layout/ProtectedRoute";
+import { ScrollToTop } from "./components/layout/ScrollToTop";
 import Landing from "./pages/Landing";
-import NotFound from "./pages/NotFound";
-import Pricing from "./pages/Pricing";
-import Privacy from "./pages/Privacy";
-import ResetPassword from "./pages/ResetPassword";
-import Settings from "./pages/Settings";
-import Terms from "./pages/Terms";
-import Transactions from "./pages/Transactions";
-import VerifyEmail from "./pages/VerifyEmail";
+
+// Everything but the landing page loads on demand, so a first visit doesn't
+// download the whole app.
+const About = lazy(() => import("./pages/About"));
+const Accounts = lazy(() => import("./pages/Accounts"));
+const Blog = lazy(() => import("./pages/Blog"));
+const Budgets = lazy(() => import("./pages/Budgets"));
+const Contact = lazy(() => import("./pages/Contact"));
+const Dashboard = lazy(() => import("./pages/Dashboard"));
+const Features = lazy(() => import("./pages/Features"));
+const ForgotPassword = lazy(() => import("./pages/ForgotPassword"));
+const Login = lazy(() => import("./pages/Login"));
+const More = lazy(() => import("./pages/More"));
+const NotFound = lazy(() => import("./pages/NotFound"));
+const Pricing = lazy(() => import("./pages/Pricing"));
+const Privacy = lazy(() => import("./pages/Privacy"));
+const ResetPassword = lazy(() => import("./pages/ResetPassword"));
+const Settings = lazy(() => import("./pages/Settings"));
+const Signup = lazy(() => import("./pages/Signup"));
+const Terms = lazy(() => import("./pages/Terms"));
+const Transactions = lazy(() => import("./pages/Transactions"));
+const VerifyEmail = lazy(() => import("./pages/VerifyEmail"));
 
 export default function App() {
   return (
-    <Routes>
-      <Route path="/" element={<Landing />} />
-      <Route path="/verify-email" element={<VerifyEmail />} />
-      <Route path="/reset-password" element={<ResetPassword />} />
+    <Suspense fallback={null}>
+      <ScrollToTop />
+      <Routes>
+        {/* Public site (FIN-101) */}
+        <Route path="/" element={<Landing />} />
+        <Route path="/features" element={<Features />} />
+        <Route path="/pricing" element={<Pricing />} />
+        <Route path="/blog" element={<Blog />} />
+        <Route path="/about" element={<About />} />
+        <Route path="/contact" element={<Contact />} />
+        <Route path="/privacy" element={<Privacy />} />
+        <Route path="/terms" element={<Terms />} />
 
-      {/* Marketing pages (FIN-101) */}
-      <Route path="/features" element={<Features />} />
-      <Route path="/pricing" element={<Pricing />} />
-      <Route path="/blog" element={<Blog />} />
-      <Route path="/about" element={<About />} />
-      <Route path="/privacy" element={<Privacy />} />
-      <Route path="/terms" element={<Terms />} />
-      <Route path="/contact" element={<Contact />} />
+        {/* Account access */}
+        <Route path="/login" element={<Login />} />
+        <Route path="/signup" element={<Signup />} />
+        <Route path="/forgot-password" element={<ForgotPassword />} />
+        <Route path="/reset-password" element={<ResetPassword />} />
+        <Route path="/verify-email" element={<VerifyEmail />} />
 
-      <Route element={<ProtectedRoute />}>
-        <Route element={<AppLayout />}>
-          <Route path="/dashboard" element={<Dashboard />} />
-          <Route path="/transactions" element={<Transactions />} />
-          <Route path="/budgets" element={<Budgets />} />
-          <Route path="/accounts" element={<Accounts />} />
-          <Route path="/settings" element={<Settings />} />
+        {/* Signed-in app */}
+        <Route element={<ProtectedRoute />}>
+          <Route element={<AppLayout />}>
+            <Route path="/dashboard" element={<Dashboard />} />
+            <Route path="/transactions" element={<Transactions />} />
+            <Route path="/budgets" element={<Budgets />} />
+            <Route path="/accounts" element={<Accounts />} />
+            <Route path="/settings" element={<Settings />} />
+            <Route path="/more" element={<More />} />
+          </Route>
         </Route>
-      </Route>
 
-      <Route path="*" element={<NotFound />} />
-    </Routes>
+        <Route path="*" element={<NotFound />} />
+      </Routes>
+    </Suspense>
   );
 }

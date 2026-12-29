@@ -1,4 +1,4 @@
-type LogLevel = 'debug' | 'info' | 'warn' | 'error';
+type LogLevel = "debug" | "info" | "warn" | "error";
 
 const LOG_LEVELS: Record<LogLevel, number> = {
   debug: 0,
@@ -8,7 +8,7 @@ const LOG_LEVELS: Record<LogLevel, number> = {
 };
 
 const currentLevel: LogLevel =
-  (import.meta.env.VITE_LOG_LEVEL as LogLevel) ?? 'info';
+  (import.meta.env.VITE_LOG_LEVEL as LogLevel) ?? "info";
 
 const shouldLog = (level: LogLevel) =>
   LOG_LEVELS[level] >= LOG_LEVELS[currentLevel];
@@ -22,16 +22,20 @@ const formatMessage = (level: LogLevel, message: string, context?: object) => {
 
 const logger = {
   debug: (message: string, context?: object) => {
-    if (shouldLog('debug')) console.debug(formatMessage('debug', message, context));
+    if (shouldLog("debug"))
+      console.debug(formatMessage("debug", message, context));
   },
   info: (message: string, context?: object) => {
-    if (shouldLog('info')) console.info(formatMessage('info', message, context));
+    if (shouldLog("info"))
+      console.info(formatMessage("info", message, context));
   },
   warn: (message: string, context?: object) => {
-    if (shouldLog('warn')) console.warn(formatMessage('warn', message, context));
+    if (shouldLog("warn"))
+      console.warn(formatMessage("warn", message, context));
   },
   error: (message: string, context?: object) => {
-    if (shouldLog('error')) console.error(formatMessage('error', message, context));
+    if (shouldLog("error"))
+      console.error(formatMessage("error", message, context));
   },
 };
 

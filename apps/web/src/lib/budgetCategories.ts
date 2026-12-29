@@ -1,3 +1,8 @@
+import {
+  getPrimaryCategory,
+  getTransactionCategoryLabel,
+} from "./transactionCategories";
+
 // Curated, detailed-level subset of Plaid's `personal_finance_category
 // .detailed` taxonomy, restricted to values that make sense as a spending
 // budget line.
@@ -20,9 +25,9 @@
 // is detailed-aware but stays backward compatible with budgets created back
 // when this list was primary-level only (e.g. a budget still storing
 // "FOOD_AND_DRINK"): buildDetailedCategoryWhere on the backend, and the
-// startsWith(category + "_") aggregation in Budgets.tsx, both treat a
+// group matching in lib/budgets.ts, both treat a
 // primary-level value as "every detailed category under this bucket."
-export const BUDGET_CATEGORIES: { value: string; group: string }[] = [
+const BUDGET_CATEGORIES: { value: string; group: string }[] = [
   // Food & Drink
   { value: "FOOD_AND_DRINK_GROCERIES", group: "Food & Drink" },
   { value: "FOOD_AND_DRINK_RESTAURANT", group: "Food & Drink" },
@@ -65,11 +70,17 @@ export const BUDGET_CATEGORIES: { value: string; group: string }[] = [
 
   // Rent & Utilities
   { value: "RENT_AND_UTILITIES_RENT", group: "Rent & Utilities" },
-  { value: "RENT_AND_UTILITIES_GAS_AND_ELECTRICITY", group: "Rent & Utilities" },
+  {
+    value: "RENT_AND_UTILITIES_GAS_AND_ELECTRICITY",
+    group: "Rent & Utilities",
+  },
   { value: "RENT_AND_UTILITIES_WATER", group: "Rent & Utilities" },
   { value: "RENT_AND_UTILITIES_INTERNET_AND_CABLE", group: "Rent & Utilities" },
   { value: "RENT_AND_UTILITIES_TELEPHONE", group: "Rent & Utilities" },
-  { value: "RENT_AND_UTILITIES_SEWAGE_AND_WASTE_MANAGEMENT", group: "Rent & Utilities" },
+  {
+    value: "RENT_AND_UTILITIES_SEWAGE_AND_WASTE_MANAGEMENT",
+    group: "Rent & Utilities",
+  },
   { value: "RENT_AND_UTILITIES_OTHER_UTILITIES", group: "Rent & Utilities" },
 
   // Entertainment
@@ -101,16 +112,25 @@ export const BUDGET_CATEGORIES: { value: string; group: string }[] = [
   // Home Improvement
   { value: "HOME_IMPROVEMENT_FURNITURE", group: "Home Improvement" },
   { value: "HOME_IMPROVEMENT_HARDWARE", group: "Home Improvement" },
-  { value: "HOME_IMPROVEMENT_REPAIR_AND_MAINTENANCE", group: "Home Improvement" },
+  {
+    value: "HOME_IMPROVEMENT_REPAIR_AND_MAINTENANCE",
+    group: "Home Improvement",
+  },
   { value: "HOME_IMPROVEMENT_SECURITY", group: "Home Improvement" },
-  { value: "HOME_IMPROVEMENT_OTHER_HOME_IMPROVEMENT", group: "Home Improvement" },
+  {
+    value: "HOME_IMPROVEMENT_OTHER_HOME_IMPROVEMENT",
+    group: "Home Improvement",
+  },
 
   // Services
   { value: "GENERAL_SERVICES_AUTOMOTIVE", group: "Services" },
   { value: "GENERAL_SERVICES_CHILDCARE", group: "Services" },
   { value: "GENERAL_SERVICES_EDUCATION", group: "Services" },
   { value: "GENERAL_SERVICES_INSURANCE", group: "Services" },
-  { value: "GENERAL_SERVICES_ACCOUNTING_AND_FINANCIAL_PLANNING", group: "Services" },
+  {
+    value: "GENERAL_SERVICES_ACCOUNTING_AND_FINANCIAL_PLANNING",
+    group: "Services",
+  },
   { value: "GENERAL_SERVICES_CONSULTING_AND_LEGAL", group: "Services" },
   { value: "GENERAL_SERVICES_POSTAGE_AND_SHIPPING", group: "Services" },
   { value: "GENERAL_SERVICES_STORAGE", group: "Services" },
@@ -138,8 +158,14 @@ export const BUDGET_CATEGORIES: { value: string; group: string }[] = [
   { value: "BANK_FEES_OTHER_BANK_FEES", group: "Bank Fees" },
 
   // Government & Donations
-  { value: "GOVERNMENT_AND_NON_PROFIT_DONATIONS", group: "Government & Donations" },
-  { value: "GOVERNMENT_AND_NON_PROFIT_TAX_PAYMENT", group: "Government & Donations" },
+  {
+    value: "GOVERNMENT_AND_NON_PROFIT_DONATIONS",
+    group: "Government & Donations",
+  },
+  {
+    value: "GOVERNMENT_AND_NON_PROFIT_TAX_PAYMENT",
+    group: "Government & Donations",
+  },
   {
     value: "GOVERNMENT_AND_NON_PROFIT_GOVERNMENT_DEPARTMENTS_AND_AGENCIES",
     group: "Government & Donations",
@@ -152,3 +178,26 @@ export const BUDGET_CATEGORIES: { value: string; group: string }[] = [
   // Recurring
   { value: "SUBSCRIPTION", group: "Recurring" },
 ];
+
+type CategoryGroup = [
+  group: string,
+  options: { value: string; label: string }[],
+];
+
+function toGroup(group: string): CategoryGroup {
+  const options = BUDGET_CATEGORIES.filter((c) => c.group === group).map(
+    ({ value }) => ({ value, label: getTransactionCategoryLabel(value) }),
+  );
+  const primary = getPrimaryCategory(options[0].value);
+  return primary
+    ? [group, [{ value: primary, label: `All ${group}` }, ...options]]
+    : [group, options];
+}
+
+/**
+ * Options for the budget form. Each group starts with "All Food & Drink", so a
+ * budget can cover the whole group as well as a single category.
+ */
+export const BUDGET_CATEGORY_GROUPS = [
+  ...new Set(BUDGET_CATEGORIES.map((c) => c.group)),
+].map(toGroup);

@@ -1,0 +1,70 @@
+@theme {
+  /* Type. Sora does the work; Newsreader is for headlines and hero figures. */
+  --font-sans: "Sora", system-ui, sans-serif;
+  --font-serif: "Newsreader", Georgia, serif;
+
+  /* Surfaces, darkest to lightest */
+  --color-canvas: #0d0d0d;
+  --color-panel: #161716;
+  --color-panel-accent: #1b2a17;
+  --color-sheet: #1b1c1b;
+  --color-raised: #232423;
+  --color-raised-hover: #333533;
+  --color-hover: rgb(255 255 255 / 0.06);
+  --color-track: rgb(255 255 255 / 0.08);
+
+  /* Text. All pass WCAG AA on every surface above. */
+  --color-ink: #f2f2f3;
+  --color-soft: #b5b8b4;
+  --color-muted: #a3a3a3;
+
+  /* Lines */
+  --color-line: rgb(255 255 255 / 0.16);
+  --color-line-soft: rgb(255 255 255 / 0.08);
+
+  /* Accent */
+  --color-accent: #6cd655;
+  --color-accent-hover: #7ee066;
+  --color-accent-soft: rgb(108 214 85 / 0.13);
+  --color-on-accent: #0b1a06;
+
+  /* Status */
+  --color-danger: #ee8a86;
+  --color-danger-soft: rgb(238 138 134 / 0.13);
+  --color-warning: #f0a83c;
+  --color-warning-soft: rgb(240 168 60 / 0.13);
+
+  /* Round icon badges on the public site. White icons pass on all three. */
+  --color-badge-green: #2f7d32;
+  --color-badge-teal: #23605a;
+  --color-badge-red: #5a3230;
+
+  /* The hills behind heroes */
+  --color-hill-back: #172114;
+  --color-hill-front: #1a2c15;
+
+  /* Radii */
+  --radius-field: 18px;
+  --radius-card: 24px;
+  --radius-panel: 28px;
+  --radius-hero: 36px;
+  --radius-card-lg: 32px;
+  --radius-panel-lg: 40px;
+  --radius-hero-lg: 48px;
+}
+
+/* Newsreader headline or figure. Pair with a text size. */
+@utility font-display {
+  font-family: var(--font-serif);
+  font-weight: 400;
+  font-variant-numeric: lining-nums;
+  letter-spacing: -0.045em;
+  line-height: 1;
+}
+
+/* Sora section heading. Pair with a text size. */
+@utility font-heading {
+  font-weight: 500;
+  letter-spacing: -0.035em;
+  line-height: 1.2;
+}
