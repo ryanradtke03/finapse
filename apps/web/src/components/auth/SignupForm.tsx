@@ -24,7 +24,7 @@ export function SignupForm() {
     <form
       noValidate
       onSubmit={handleSubmit}
-      className="flex w-full flex-col gap-4.5"
+      className="flex w-full flex-col gap-4.5 short:gap-3"
     >
       <TextField label="Full name" autoComplete="name" {...field("fullName")} />
       <TextField

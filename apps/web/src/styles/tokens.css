@@ -53,6 +53,9 @@
   --radius-hero-lg: 48px;
 }
 
+/* Windows too short for roomy spacing, such as a laptop browser with toolbars. */
+@custom-variant short (@media (height < 52rem));
+
 /* Newsreader headline or figure. Pair with a text size. */
 @utility font-display {
   font-family: var(--font-serif);

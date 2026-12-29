@@ -43,7 +43,7 @@ export function LoginForm({ initialError, startDemo }: LoginFormProps) {
     <form
       noValidate
       onSubmit={handleSubmit}
-      className="flex w-full flex-col gap-4.5"
+      className="flex w-full flex-col gap-4.5 short:gap-3"
     >
       <TextField
         label="Email"

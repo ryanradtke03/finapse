@@ -32,7 +32,9 @@ export function Field({
   const message = error || hint;
 
   return (
-    <div className={`flex min-w-0 flex-col gap-2 text-left ${className}`}>
+    <div
+      className={`flex min-w-0 flex-col gap-2 text-left short:gap-1 ${className}`}
+    >
       <div className="flex items-center justify-between gap-3 text-sm">
         <label htmlFor={id} className="font-medium">
           {label}
@@ -72,7 +74,11 @@ export function TextField({
   return (
     <Field {...{ label, hint, error, action, className }}>
       {(control) => (
-        <input {...control} {...props} className={`h-13 ${fieldStyles}`} />
+        <input
+          {...control}
+          {...props}
+          className={`h-13 short:h-11 ${fieldStyles}`}
+        />
       )}
     </Field>
   );
