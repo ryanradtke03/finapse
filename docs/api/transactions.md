@@ -122,6 +122,40 @@ curl "http://localhost:3001/api/v1/transaction/summary?startDate=2026-08-01&endD
 
 ---
 
+## `GET /transaction/trends`
+
+Up to three main categories that are well above or below the user's usual, biggest change
+first. Uses the same [spending rules](#what-counts-as-spending) as the summary.
+
+**Query parameters:** `today` (required, the user's own date as `YYYY-MM-DD`), `accountId` (multi).
+
+**Response** `200 OK`
+
+```json
+{
+  "trends": {
+    "period": { "startDate": "2026-08-01", "endDate": "2026-08-18" },
+    "isFullMonth": false,
+    "hasEnoughHistory": true,
+    "startsOn": null,
+    "changes": [{ "category": "DINING", "current": 310.0, "usual": 190.0 }]
+  }
+}
+```
+
+- "Usual" is the median of up to six earlier months, each counted up to the same day. It
+  needs three, or `hasEnoughHistory` is `false` and `startsOn` says when there will be enough.
+- Only months that every account used for spending has history for are counted, so adding a
+  bank doesn't look like a jump in spending.
+- A category is listed when it is off by at least $25 and 20%.
+- Housing, Bills & utilities and Debt & fees are left out while the month is running, since a
+  bill posting late would look like a change.
+- For the first 7 days of a month, `period` is the whole month before (`isFullMonth`).
+
+**Errors:** `400` if `today` is missing or isn't a date.
+
+---
+
 ## `GET /transaction/categories`
 
 Distinct categories present in the caller's transactions (for filter menus).

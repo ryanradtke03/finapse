@@ -62,3 +62,18 @@ export function formatMonth(iso: string): string {
     year: "numeric",
   });
 }
+
+/** "July" */
+export function formatMonthName(iso: string): string {
+  return parseCalendarDate(iso).toLocaleDateString(undefined, {
+    month: "long",
+  });
+}
+
+/** "18th", from a date on the 18th. */
+export function formatDayOfMonth(iso: string): string {
+  const day = parseCalendarDate(iso).getDate();
+  const suffixes: Record<string, string> = { one: "st", two: "nd", few: "rd" };
+  const rule = new Intl.PluralRules("en", { type: "ordinal" }).select(day);
+  return `${day}${suffixes[rule] ?? "th"}`;
+}

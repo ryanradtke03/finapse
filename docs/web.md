@@ -63,7 +63,7 @@ Data hooks in `hooks/` wrap these with TanStack Query for caching, pagination (`
 
 ## Key Screens
 
-- **Dashboard** — total balance, spending and income totals, spending by main category (open one to see its subcategories), and a running total of spending against the period before (transfers and card payments excluded from totals).
+- **Dashboard** — total balance, spending and income totals, spending by main category (open one to see its subcategories), and a running total of spending against the period before (transfers and card payments excluded from totals). A trends panel names the categories furthest from the user's usual this month, whatever time frame is selected.
 - **Transactions** — searchable, filterable, paginated list with a running total for the filtered set; a detail sheet for recategorizing (with the optional "apply to all from this merchant" rule), notes, and tags.
 - **Budgets** — monthly budgets per main category or subcategory, with spent-vs-limit.
 - **Accounts** — connected banks and the Plaid Link flow.

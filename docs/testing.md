@@ -19,6 +19,8 @@ root as `npm run test`). Test files live next to the code they cover, under `__t
 - `src/features/transaction/__tests__/transfers.test.ts` — covers `findTransferCategories`,
   which decides whether a card payment, a payment to a person or a cash withdrawal is
   spending or a transfer between connected accounts.
+- `src/features/transaction/__tests__/trends.test.ts` — covers `getTrendMonths` and
+  `findTrends`, which compare a month with the user's usual spending.
 - `src/features/plaid/__tests__/plaid.webhook.test.ts` — covers `routeWebhook`, the pure
   function that maps a Plaid `webhook_type` + `webhook_code` (+ error code) to an action
   (`sync` / `reauth` / `ignore`), kept I/O-free so the routing logic is tested without
@@ -39,6 +41,11 @@ These functions were deliberately kept pure (plain objects/arrays in, no Prisma 
 exported specifically so they're testable without a live database — `vitest.config.ts` sets
 a dummy `DATABASE_URL` only so importing `transaction.service.ts` doesn't throw at
 `src/db/prisma.ts`'s module-load-time env check; no real connection is ever made.
+
+## Unit tests (apps/web)
+
+Vitest covers pure helpers in `src/lib/`, such as `getTrend`, which decides the direction and
+color of a comparison. Run with `cd apps/web && npm run test`.
 
 ## Plaid Sandbox custom test user
 

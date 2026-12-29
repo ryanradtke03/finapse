@@ -152,15 +152,53 @@ export function buildSpendingReport({
   };
 }
 
-/** "8.9% less than before" */
-export function formatTrend(current: number, before: number): string {
+export interface Trend {
+  /** "8.9% less than before" */
+  text: string;
+  /** Absent when nothing changed. */
+  change?: Change;
+}
+
+export interface Change {
+  direction: "up" | "down";
+  isGood: boolean;
+}
+
+type BetterWhen = "higher" | "lower";
+
+/** Undefined when both round to the same dollar. */
+export function getChange(
+  current: number,
+  before: number,
+  better: BetterWhen,
+): Change | undefined {
+  const difference = Math.round(current) - Math.round(before);
+  if (difference === 0) return undefined;
+  const isUp = difference > 0;
+  return {
+    direction: isUp ? "up" : "down",
+    isGood: isUp === (better === "higher"),
+  };
+}
+
+export function getTrend(
+  current: number,
+  before: number,
+  better: BetterWhen,
+): Trend {
+  const change = getChange(current, before, better);
+  if (!change) return { text: "Same as before" };
   // A percentage of nothing, or across zero, says nothing useful.
-  if (Math.round(current) === Math.round(before)) return "Same as before";
-  if (before <= 0 || current < 0) return `${formatWholeBalance(before)} before`;
+  if (before <= 0 || current < 0) {
+    return { text: `${formatWholeBalance(before)} before`, change };
+  }
 
   const percent = Math.round(((current - before) / before) * 1000) / 10;
-  if (percent === 0) return "Same as before";
-  return `${Math.abs(percent).toLocaleString()}% ${percent > 0 ? "more" : "less"} than before`;
+  if (percent === 0) return { text: "Same as before" };
+  return {
+    text: `${Math.abs(percent).toLocaleString()}% ${percent > 0 ? "more" : "less"} than before`,
+    change,
+  };
 }
 
 export interface CategorySpending {

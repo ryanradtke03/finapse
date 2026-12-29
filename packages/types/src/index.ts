@@ -134,6 +134,28 @@ export interface Budget {
   periodStart: string;
 }
 
+/** One main category that is well above or below its usual. */
+export interface CategoryTrend {
+  category: CategoryValue;
+  /** Spent in the period. */
+  current: number;
+  /** Median of the same stretch of earlier months. */
+  usual: number;
+}
+
+/** A calendar month against the user's usual spending. */
+export interface SpendingTrends {
+  /** YYYY-MM-DD, both inclusive. Ends today while the month is running. */
+  period: { startDate: string; endDate: string };
+  /** The first days of a month look back at the one before, in full. */
+  isFullMonth: boolean;
+  hasEnoughHistory: boolean;
+  /** When there will be enough. Null when that isn't known yet. */
+  startsOn: string | null;
+  /** Biggest change first. Empty when nothing stands out. */
+  changes: CategoryTrend[];
+}
+
 // ─── API Response Shapes ──────────────────────────────────────────────────────
 
 export interface AuthResponse {

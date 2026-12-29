@@ -32,5 +32,5 @@ jobs:
       - name: Typecheck
         run: npm run typecheck
 
-      - name: Run backend tests
-        run: npm run test --workspace=apps/api
+      - name: Run tests
+        run: npm run test

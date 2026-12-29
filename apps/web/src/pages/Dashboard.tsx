@@ -4,6 +4,7 @@ import { LatestPanel } from "../components/dashboard/LatestPanel";
 import { NoAccounts } from "../components/dashboard/NoAccounts";
 import { SpendingPanel } from "../components/dashboard/SpendingPanel";
 import { StatGrid } from "../components/dashboard/StatGrid";
+import { TrendsPanel } from "../components/dashboard/TrendsPanel";
 import { useSpendingReport } from "../components/dashboard/useSpendingReport";
 import { TransactionFilterBar } from "../components/filters/TransactionFilterBar";
 import { PageBody } from "../components/layout/PageHero";
@@ -11,19 +12,9 @@ import { ErrorState } from "../components/ui/PageState";
 import { Panel } from "../components/ui/Panel";
 import { useItems } from "../hooks/useItems";
 import {
+  getTransactionsHref,
   useTransactionFilters,
-  type TransactionFilterValues,
 } from "../hooks/useTransactionFilters";
-
-function getTransactionsHref(filters: TransactionFilterValues): string {
-  const params = new URLSearchParams();
-  for (const [key, value] of Object.entries(filters)) {
-    for (const item of [value].flat()) {
-      if (item) params.append(key, item);
-    }
-  }
-  return `/transactions?${params}`;
-}
 
 export default function Dashboard() {
   const filterState = useTransactionFilters("30d");
@@ -67,6 +58,7 @@ export default function Dashboard() {
             ) : (
               <>
                 <StatGrid report={report} />
+                <TrendsPanel accountIds={filters.accountId} />
                 <SpendingPanel
                   report={report}
                   range={filters.range}
