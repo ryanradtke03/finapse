@@ -23,14 +23,28 @@ This document describes the frontend application located in `apps/web`.
 
 ```
 apps/web/src/
-├── api/         # API client modules (auth, plaid, transactions, budgets)
-├── components/  # UI components (e.g. TransactionDetailPanel, ConnectBankButton)
-├── context/     # AuthContext
-├── hooks/       # data hooks (useTransactions, useItems, …) over TanStack Query
-├── lib/         # helpers (category resolution, formatting)
-├── pages/       # route-level views (Dashboard, Transactions, Budgets, …)
+├── api/          # API client modules, all built on request() in client.ts
+├── components/
+│   ├── ui/       # generic building blocks (Button, Panel, Dialog, Field, …)
+│   ├── layout/   # app shell, page hero, navigation, sign-in layout
+│   ├── filters/  # time frame, account and category filters
+│   ├── charts/   # Recharts wrappers
+│   └── …         # one folder per feature (dashboard, transactions, budgets, …)
+├── context/      # AuthContext
+├── hooks/        # data hooks over TanStack Query, plus small UI hooks
+├── lib/          # pure helpers (formatting, date ranges, budget math)
+├── pages/        # route-level views, loaded on demand
+├── styles/       # global styles: tokens.css and base.css
 └── main.tsx
 ```
+
+## Styling
+
+- Colors, fonts and radii are defined once, in `styles/tokens.css`. Tailwind turns them into utilities (`bg-panel`, `text-muted`, `rounded-panel`). Don't hardcode hex values in components.
+- `font-display` (Newsreader) is for headlines and hero figures, `font-heading` for section titles. Everything else is Sora.
+- Start from `components/ui` before writing a new element. `Dialog` is open for as long as it is mounted, so render it conditionally.
+- Layouts are phone first. `md` widens the panels and `lg` swaps the tab bar for the sidebar.
+- The logo lives in `components/ui/Logo.tsx`, with a copy for the browser tab in `public/favicon.svg`.
 
 ## API Communication
 
@@ -39,23 +53,18 @@ All API calls are centralized in the `api/` layer to keep components clean, stan
 Example pattern:
 
 ```ts
-export const getTransactions = async (
-  filters: TransactionFilters = {},
-): Promise<TransactionsResponse> => {
-  const res = await fetch(`${apiBaseUrl}/transaction?${params}`, {
-    credentials: "include",
-  });
-  if (!res.ok) throw await res.json();
-  return res.json();
-};
+export const getTransactions = (filters: TransactionFilters = {}) =>
+  request<TransactionsResponse>(`/transaction?${toQuery(filters)}`);
 ```
+
+`request()` throws an `ApiError` on a failed response. Show it with `getErrorMessage()` from `lib/errors.ts`.
 
 Data hooks in `hooks/` wrap these with TanStack Query for caching, pagination (`useInfiniteTransactions`), and cache invalidation after writes.
 
 ## Key Screens
 
-- **Dashboard** — spending/income/net totals, category breakdown, and spending-over-time chart (transfers and card payments excluded from totals).
-- **Transactions** — searchable, filterable, paginated list with a running total for the filtered set; a detail panel for recategorizing (with the optional "apply to all from this merchant" rule), notes, and tags.
+- **Dashboard** — total balance, spending and income totals, category breakdown, and a running total of spending against the period before (transfers and card payments excluded from totals).
+- **Transactions** — searchable, filterable, paginated list with a running total for the filtered set; a detail sheet for recategorizing (with the optional "apply to all from this merchant" rule), notes, and tags.
 - **Budgets** — per-category monthly budgets with spent-vs-limit.
 - **Accounts** — connected banks and the Plaid Link flow.
 

@@ -1,84 +1,32 @@
-import { apiBaseUrl } from "./index";
-
-export interface Budget {
-  id: string;
-  category: string;
-  limitAmount: string; // Decimal serializes to string over JSON
-  periodStart: string;
-}
-
-export const getBudgets = async (periodStart?: string): Promise<Budget[]> => {
-  const query = periodStart
-    ? `?periodStart=${encodeURIComponent(periodStart)}`
-    : "";
-  const res = await fetch(`${apiBaseUrl}/budget${query}`, {
-    method: "GET",
-    credentials: "include",
-  });
-  if (!res.ok) throw await res.json();
-  return res.json(); // listBudgetHandler returns the array directly
-};
-
-export const copyBudgets = async (
-  from: string,
-  to: string,
-): Promise<{ copied: number }> => {
-  const res = await fetch(`${apiBaseUrl}/budget/copy`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    credentials: "include",
-    body: JSON.stringify({ from, to }),
-  });
-  if (!res.ok) throw await res.json();
-  return res.json();
-};
-
-export const getBudget = async (id: string): Promise<Budget> => {
-  const res = await fetch(`${apiBaseUrl}/budget/${id}`, {
-    method: "GET",
-    credentials: "include",
-  });
-  if (!res.ok) throw await res.json();
-  return res.json();
-};
+import type { Budget } from "@finapse/types";
+import { request } from "./client";
 
 export interface BudgetInput {
   category: string;
   limitAmount: string;
+  /** First of the month, YYYY-MM-01. */
   periodStart: string;
 }
 
-export const createBudget = async (
-  data: BudgetInput,
-): Promise<Budget> => {
-  const res = await fetch(`${apiBaseUrl}/budget`, {
+/** One month's budgets, or every budget when `periodStart` is omitted. */
+export const getBudgets = (periodStart?: string) =>
+  request<Budget[]>(
+    periodStart
+      ? `/budget?periodStart=${encodeURIComponent(periodStart)}`
+      : "/budget",
+  );
+
+export const createBudget = (data: BudgetInput) =>
+  request<Budget>("/budget", { method: "POST", body: data });
+
+export const updateBudget = (id: string, data: Partial<BudgetInput>) =>
+  request<Budget>(`/budget/${id}`, { method: "PUT", body: data });
+
+export const deleteBudget = (id: string) =>
+  request(`/budget/${id}`, { method: "DELETE" });
+
+export const copyBudgets = (from: string, to: string) =>
+  request<{ copied: number }>("/budget/copy", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
-    credentials: "include",
-    body: JSON.stringify(data),
+    body: { from, to },
   });
-  if (!res.ok) throw await res.json();
-  return res.json();
-};
-
-export const updateBudget = async (
-  id: string,
-  data: Partial<BudgetInput>,
-): Promise<Budget> => {
-  const res = await fetch(`${apiBaseUrl}/budget/${id}`, {
-    method: "PUT",
-    headers: { "Content-Type": "application/json" },
-    credentials: "include",
-    body: JSON.stringify(data),
-  });
-  if (!res.ok) throw await res.json();
-  return res.json();
-};
-
-export const deleteBudget = async (id: string): Promise<void> => {
-  const res = await fetch(`${apiBaseUrl}/budget/${id}`, {
-    method: "DELETE",
-    credentials: "include",
-  });
-  if (!res.ok) throw await res.json();
-};

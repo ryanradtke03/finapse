@@ -1,57 +1,50 @@
-import { Card, MarketingLayout, PageHero } from "../components/MarketingLayout";
+import { PublicHero } from "../components/public/PublicHero";
+import { PublicLayout } from "../components/public/PublicLayout";
 
-const POSTS = [
+const UPCOMING_POSTS = [
   {
-    tag: "Guides",
+    topic: "Guides",
     title: "The 50/30/20 rule, explained simply",
-    excerpt:
-      "A no-nonsense framework for splitting your income between needs, wants, and savings.",
-    date: "Coming soon",
+    summary:
+      "A framework for splitting your income between needs, wants, and savings.",
   },
   {
-    tag: "Product",
+    topic: "Product",
     title: "How Finapse categorizes your spending",
-    excerpt:
-      "A look under the hood at how transactions get sorted — and how you can override it.",
-    date: "Coming soon",
+    summary: "How transactions get sorted, and how you can change them.",
   },
   {
-    tag: "Money",
+    topic: "Money",
     title: "Building an emergency fund that actually sticks",
-    excerpt:
-      "Small, automatic habits beat big one-off deposits. Here's how to set them up.",
-    date: "Coming soon",
+    summary: "Small, automatic habits beat big one-off deposits.",
   },
 ];
 
 export default function Blog() {
   return (
-    <MarketingLayout>
-      <PageHero
-        eyebrow="BLOG"
-        title="Notes on"
-        highlight="money & clarity"
-        subtitle="Practical writing on budgeting, saving, and getting a clear picture of your finances."
-      />
-
-      <div className="grid w-full max-w-4xl grid-cols-1 gap-4 pb-24 md:grid-cols-3">
-        {POSTS.map((post) => (
-          <Card key={post.title} className="flex flex-col gap-3">
-            <span className="w-fit rounded-full bg-brand-green-muted px-2.5 py-0.5 text-xs font-medium text-brand-green">
-              {post.tag}
-            </span>
-            <h3 className="text-base font-semibold text-brand-text">
-              {post.title}
-            </h3>
-            <p className="text-sm leading-relaxed text-brand-text-secondary">
-              {post.excerpt}
+    <PublicLayout
+      hero={
+        <PublicHero
+          headline="Notes on money and clarity"
+          description="Practical writing on budgeting and saving. First posts are coming soon."
+        />
+      }
+    >
+      <title>Blog | Finapse</title>
+      <div className="grid gap-3 md:gap-4 lg:grid-cols-3">
+        {UPCOMING_POSTS.map(({ topic, title, summary }) => (
+          <article
+            key={title}
+            className="flex flex-col gap-3.5 rounded-panel bg-panel px-6 py-7 lg:min-h-[340px] lg:rounded-panel-lg lg:p-9"
+          >
+            <span className="text-sm text-accent">{topic}</span>
+            <h2 className="font-heading text-2xl lg:text-[28px]">{title}</h2>
+            <p className="mt-auto text-[15px] leading-relaxed text-muted">
+              {summary}
             </p>
-            <span className="pt-2 text-xs text-brand-text-hint">
-              {post.date}
-            </span>
-          </Card>
+          </article>
         ))}
       </div>
-    </MarketingLayout>
+    </PublicLayout>
   );
 }

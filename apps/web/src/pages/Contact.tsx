@@ -1,43 +1,48 @@
-import { Card, MarketingLayout, PageHero } from "../components/MarketingLayout";
+import { PublicHero } from "../components/public/PublicHero";
+import { PublicLayout } from "../components/public/PublicLayout";
+import { buttonStyles } from "../components/ui/buttonStyles";
 
 const CHANNELS = [
   {
-    label: "Email",
-    value: "hello@finapse.com",
-    href: "mailto:hello@finapse.com",
+    title: "General questions",
+    description: "Ideas, feedback, or a hello.",
+    email: "hello@finapse.com",
   },
   {
-    label: "Support",
-    value: "support@finapse.com",
-    href: "mailto:support@finapse.com",
+    title: "Help with your account",
+    description: "Trouble signing in or syncing.",
+    email: "support@finapse.com",
   },
 ];
 
 export default function Contact() {
   return (
-    <MarketingLayout>
-      <PageHero
-        eyebrow="CONTACT"
-        title="Get in"
-        highlight="touch"
-        subtitle="Questions, feedback, or just want to say hi? We'd love to hear from you."
-      />
-
-      <div className="grid w-full max-w-2xl grid-cols-1 gap-4 pb-24 sm:grid-cols-2">
-        {CHANNELS.map((c) => (
-          <Card key={c.label} className="flex flex-col gap-2">
-            <span className="text-xs uppercase tracking-wide text-brand-text-hint">
-              {c.label}
-            </span>
+    <PublicLayout
+      hero={
+        <PublicHero
+          headline="Get in touch"
+          description="Questions, feedback, or just want to say hi? We'd love to hear from you."
+        />
+      }
+    >
+      <title>Contact | Finapse</title>
+      <div className="grid gap-3 md:grid-cols-2 md:gap-4">
+        {CHANNELS.map(({ title, description, email }) => (
+          <section
+            key={email}
+            className="flex flex-col items-center gap-3 rounded-panel bg-panel px-5 py-10 text-center md:rounded-panel-lg md:py-18"
+          >
+            <h2 className="font-heading text-2xl lg:text-3xl">{title}</h2>
+            <p className="leading-relaxed text-muted">{description}</p>
             <a
-              href={c.href}
-              className="cursor-pointer text-lg font-semibold text-brand-green transition-colors duration-200 hover:text-brand-text"
+              href={`mailto:${email}`}
+              className={`mt-3 text-accent! ${buttonStyles("secondary")}`}
             >
-              {c.value}
+              {email}
             </a>
-          </Card>
+          </section>
         ))}
       </div>
-    </MarketingLayout>
+    </PublicLayout>
   );
 }

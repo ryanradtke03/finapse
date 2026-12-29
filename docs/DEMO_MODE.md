@@ -96,7 +96,7 @@ Two things keep them out:
    their own Sandbox bank with `user_good`, and it prunes off-persona accounts
    that an older build already stored, so legacy connections heal on next sync.
 
-On the login screen, the **"Try the demo — no signup"** button logs straight in
+On the login screen, the **"Try the demo, no signup"** button logs straight in
 with these credentials, so visitors never have to type them.
 
 ---

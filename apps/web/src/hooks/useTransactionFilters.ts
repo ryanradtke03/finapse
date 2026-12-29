@@ -1,20 +1,16 @@
 import { useCallback, useMemo } from "react";
 import { useSearchParams } from "react-router-dom";
+import type { TransactionFilters } from "../api/transactions";
+import { presetRange } from "../lib/dateRanges";
 
-/**
- * Transaction filter state, mirrored to the URL query string so filtered
- * views are bookmarkable and the browser back/forward buttons work.
- *
- * `category` is multi-valued (repeated `?category=` params) to match the
- * Transactions page's multi-select; everything else is single-valued.
- */
+/** Filter state as it appears in the URL. */
 export interface TransactionFilterValues {
   accountId?: string[];
   category?: string[];
   search?: string;
   startDate?: string;
   endDate?: string;
-  /** Time-frame preset key (e.g. "30d"); resolved to start/end dates for the query. */
+  /** Time-frame preset key (e.g. "30d"); resolved to dates for queries. */
   range?: string;
 }
 
@@ -24,25 +20,39 @@ export type TransactionFilterUpdates = {
 };
 
 const SINGLE_KEYS = ["search", "startDate", "endDate", "range"] as const;
+const MULTI_KEYS = ["accountId", "category"] as const;
 
-export function useTransactionFilters() {
+/**
+ * Transaction filters, mirrored to the URL query string so filtered views are
+ * bookmarkable and the browser back/forward buttons work.
+ *
+ * `defaultRange` applies when the URL names no dates (the Dashboard shows the
+ * last 30 days; Transactions shows everything).
+ */
+export function useTransactionFilters(defaultRange?: string) {
   const [searchParams, setSearchParams] = useSearchParams();
 
-  // Derived from the URL. Stable identity while the query string is
-  // unchanged (useSearchParams keeps a stable ref), so it can be handed
-  // straight to React Query as part of the query key.
   const filters = useMemo<TransactionFilterValues>(() => {
     const next: TransactionFilterValues = {};
     for (const key of SINGLE_KEYS) {
       const value = searchParams.get(key);
       if (value) next[key] = value;
     }
-    const accountIds = searchParams.getAll("accountId").filter(Boolean);
-    if (accountIds.length > 0) next.accountId = accountIds;
-    const categories = searchParams.getAll("category").filter(Boolean);
-    if (categories.length > 0) next.category = categories;
+    for (const key of MULTI_KEYS) {
+      const values = searchParams.getAll(key).filter(Boolean);
+      if (values.length > 0) next[key] = values;
+    }
+    if (!next.range && !next.startDate && !next.endDate && defaultRange) {
+      next.range = defaultRange;
+    }
     return next;
-  }, [searchParams]);
+  }, [searchParams, defaultRange]);
+
+  // What the API understands: concrete dates instead of a preset.
+  const queryFilters = useMemo<TransactionFilters>(() => {
+    const { range, ...rest } = filters;
+    return range ? { ...rest, ...presetRange(range) } : rest;
+  }, [filters]);
 
   const setFilters = useCallback(
     (
@@ -55,13 +65,8 @@ export function useTransactionFilters() {
           for (const [key, value] of Object.entries(updates)) {
             // Rewrite the key from scratch so empty/null values are dropped.
             params.delete(key);
-            if (value == null) continue;
-            if (Array.isArray(value)) {
-              for (const item of value) {
-                if (item) params.append(key, item);
-              }
-            } else if (value !== "") {
-              params.set(key, String(value));
+            for (const item of [value].flat()) {
+              if (item) params.append(key, item);
             }
           }
           return params;
@@ -76,5 +81,22 @@ export function useTransactionFilters() {
     [setSearchParams],
   );
 
-  return { filters, setFilters };
+  const clearFilters = useCallback(() => {
+    setFilters(
+      Object.fromEntries(
+        [...SINGLE_KEYS, ...MULTI_KEYS].map((key) => [key, null]),
+      ),
+    );
+  }, [setFilters]);
+
+  const hasActiveFilters = Boolean(
+    filters.search ||
+    filters.startDate ||
+    filters.endDate ||
+    filters.accountId ||
+    filters.category ||
+    filters.range !== defaultRange,
+  );
+
+  return { filters, queryFilters, setFilters, clearFilters, hasActiveFilters };
 }

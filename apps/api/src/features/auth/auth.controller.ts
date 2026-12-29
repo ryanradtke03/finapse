@@ -279,7 +279,7 @@ export function googleAuthCallback(
           info?.message === "account_exists_password"
             ? "account_exists"
             : "google_failed";
-        return res.redirect(`${clientOrigin}/?authError=${reason}`);
+        return res.redirect(`${clientOrigin}/login?authError=${reason}`);
       }
 
       const token = jwt.sign(

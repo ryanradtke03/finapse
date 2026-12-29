@@ -1,0 +1,9 @@
+/*
+ * Entry point for every global style.
+ *   tokens.css: colors, fonts, radii. Change the look of the app here.
+ *   base.css:   element defaults and browser fixes.
+ * Everything else is Tailwind utilities inside components.
+ */
+@import "tailwindcss";
+@import "./tokens.css";
+@import "./base.css";

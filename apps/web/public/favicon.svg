@@ -1,11 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
-  <rect width="32" height="32" rx="8" fill="#6cd655" />
-  <path
-    d="M6 21 L13 14 L18 19 L26 9"
-    fill="none"
-    stroke="#0b1a06"
-    stroke-width="3"
-    stroke-linecap="round"
-    stroke-linejoin="round"
-  />
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <mask id="s" maskUnits="userSpaceOnUse" x="0" y="0" width="64" height="64">
+    <rect width="64" height="64" fill="#fff"/>
+    <path d="M70 20H28a6 6 0 0 0 0 12H36a6 6 0 0 1 0 12H-6" transform="rotate(-28 32 32)" fill="none" stroke="#000" stroke-width="5" stroke-linejoin="round"/>
+  </mask>
+  <circle cx="32" cy="32" r="31" fill="#6cd655" mask="url(#s)"/>
 </svg>

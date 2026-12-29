@@ -47,6 +47,8 @@ Key layers:
 
 React 19 + React Router v7. Auth state managed via `AuthContext` (`src/context/`). API calls centralized in `src/api/`. Protected routes use the `ProtectedRoute` wrapper component.
 
+Styling: design tokens live in `src/styles/tokens.css` and are used through Tailwind utilities (`bg-panel`, `text-muted`); don't hardcode colors. Reuse `src/components/ui/` (Button, Panel, Dialog, Field, …) before adding new elements. Feature components go in `src/components/<feature>/`, pure logic in `src/lib/`. See `docs/web.md`.
+
 ### Database
 
 PostgreSQL 16 via Docker (`docker-compose.yml`). Prisma ORM — schema at `apps/api/prisma/schema.prisma`. Key models: User, PlaidItem (bank connection with encrypted access token), Account, Transaction, Budget.

@@ -1,13 +1,8 @@
-import {
-  useMutation,
-  useQuery,
-  useQueryClient,
-} from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   copyBudgets,
   createBudget,
   deleteBudget,
-  getBudget,
   getBudgets,
   updateBudget,
   type BudgetInput,
@@ -22,22 +17,10 @@ export function useBudgets(periodStart?: string) {
   });
 }
 
-export function useBudget(id?: string) {
-  return useQuery({
-    queryKey: ["budget", id],
-    queryFn: () => getBudget(id!),
-    enabled: !!id, // only fetches once an id is provided
-  });
-}
-
-// Shared invalidation after any budget write: refresh the list and, when we
-// know which budget changed, its single-budget cache entry.
 function invalidateBudgetQueries(
   queryClient: ReturnType<typeof useQueryClient>,
-  id?: string,
 ) {
-  queryClient.invalidateQueries({ queryKey: ["budgets"] });
-  if (id) queryClient.invalidateQueries({ queryKey: ["budget", id] });
+  return queryClient.invalidateQueries({ queryKey: ["budgets"] });
 }
 
 export function useCreateBudget() {
@@ -53,7 +36,7 @@ export function useUpdateBudget() {
   return useMutation({
     mutationFn: ({ id, data }: { id: string; data: Partial<BudgetInput> }) =>
       updateBudget(id, data),
-    onSuccess: (_data, { id }) => invalidateBudgetQueries(queryClient, id),
+    onSuccess: () => invalidateBudgetQueries(queryClient),
   });
 }
 

@@ -1,4 +1,5 @@
 import type { User } from "@finapse/types";
+import { useQueryClient } from "@tanstack/react-query";
 import { createContext, useContext, useEffect, useState } from "react";
 import { logout as logoutRequest, me as fetchMe } from "../api/auth";
 
@@ -17,10 +18,11 @@ const AuthContext = createContext<{
 });
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
+  const queryClient = useQueryClient();
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
 
-  // Source of truth is the httpOnly session cookie, not localStorage —
+  // Source of truth is the httpOnly session cookie, not localStorage:
   // the only way to know "am I logged in" is to ask the server.
   const refresh = async () => {
     try {
@@ -46,6 +48,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       await logoutRequest();
     } finally {
       setUser(null);
+      // The next person to log in must not see this account's cached data.
+      queryClient.clear();
     }
   };
 
