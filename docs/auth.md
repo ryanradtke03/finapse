@@ -47,7 +47,7 @@ which is why `NODE_ENV=production` is required on deploys.
   account and sends a verification email.
 - **Google OAuth** — Passport (`passport-google-oauth20`). Google sign-ups are
   created pre-verified. A custom callback turns verify-step failures into a
-  friendly frontend redirect (`?authError=account_exists|google_failed`) rather
+  friendly frontend redirect (`/login?authError=account_exists|google_failed`) rather
   than a broken redirect on the API host.
 
 `User.provider` is derived: an empty `passwordHash` means a Google-only account

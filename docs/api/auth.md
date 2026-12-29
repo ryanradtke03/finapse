@@ -243,7 +243,7 @@ Begin the Google OAuth flow (redirects to Google).
 ## `GET /auth/google/callback`
 
 OAuth callback. On success, sets the `token` cookie and redirects to the
-frontend `/dashboard`; on failure, redirects to the frontend with an
+frontend `/dashboard`; on failure, redirects to the frontend `/login` with an
 `?authError=` reason (e.g. `account_exists`, `google_failed`).
 
 **Auth:** None · disabled in demo mode
