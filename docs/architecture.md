@@ -49,7 +49,7 @@ The Plaid environment (`sandbox` vs `production`) is selected by `PLAID_ENV`, wh
 - **Effective category** — a transaction's category is the user's override, else Plaid's category mapped to one of Finapse's own (`apps/api/src/lib/categories.ts`). There are 14 main categories, some with subcategories such as Housing → Rent. The mapping happens when data is read, so changing it needs no re-sync. The API sends the result as `effectiveCategory`; names and structure for display are in `apps/web/src/lib/categories.ts`.
 - **Subscriptions** — a heuristic tags charges that repeat monthly for the same amount (`isRecurring`). It is a tag, so Netflix stays in Entertainment.
 - **Merchant category rules** — recategorizing a transaction can create a rule (keyed on Plaid `merchantEntityId`, else `merchantName`/`name`) that applies the category to all of that merchant's transactions, back-filling existing rows and auto-applying on future syncs. Manual per-row overrides are never overwritten.
-- **Spending accuracy** — dashboard spending/income totals exclude the Transfers category (moves between accounts and credit-card payments) so money moved between a user's own accounts (and card payments already counted on the card) doesn't inflate spending.
+- **Spending accuracy** — dashboard spending/income totals exclude the Transfers category, so money moved between a user's own accounts (and card payments already counted on the card) doesn't inflate spending. Payments to people, cash withdrawals and payments to a card that isn't connected do count, and refunds reduce spending. See [what counts as spending](api/transactions.md#what-counts-as-spending).
 
 ## Design Decisions
 

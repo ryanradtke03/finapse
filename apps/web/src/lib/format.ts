@@ -11,6 +11,12 @@ export function formatWholeMoney(value: number): string {
   return `$${Math.round(Math.abs(value)).toLocaleString()}`;
 }
 
+/** "$855", or "-$200" below zero. */
+export function formatWholeBalance(value: number): string {
+  const rounded = Math.round(value);
+  return `${rounded < 0 ? "-" : ""}${formatWholeMoney(rounded)}`;
+}
+
 /** Balances: "$1,234.50", or "-$1,234.50" below zero. */
 export function formatBalance(value: number): string {
   return `${value < 0 ? "-" : ""}${formatMoney(value)}`;

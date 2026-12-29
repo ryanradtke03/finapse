@@ -1,6 +1,6 @@
 import { Ellipsis } from "lucide-react";
 import { getUsageTone, type BudgetUsage } from "../../lib/budgets";
-import { formatWholeMoney } from "../../lib/format";
+import { formatWholeBalance, formatWholeMoney } from "../../lib/format";
 import { getCategoryLabel } from "../../lib/categories";
 import { IconButton } from "../ui/IconButton";
 import { ProgressBar } from "../ui/ProgressBar";
@@ -35,7 +35,7 @@ export function BudgetCard({ usage, onEdit }: BudgetCardProps) {
       </p>
       <ProgressBar value={spent} max={limit} color={USAGE_BAR[tone]} />
       <p className="text-sm text-muted">
-        {formatWholeMoney(spent)} of {formatWholeMoney(limit)}
+        {formatWholeBalance(spent)} of {formatWholeMoney(limit)}
       </p>
     </article>
   );

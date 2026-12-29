@@ -7,14 +7,18 @@ root as `npm run test`). Test files live next to the code they cover, under `__t
 
 - `src/features/transaction/__tests__/recurring-detection.test.ts` — covers
   `computeRecurringIds`, the pure function behind the subscription-detection heuristic
-  (`getRecurringTransactionIds` is a thin Prisma-fetching wrapper around it). Exercises the
+  (`getInsights` is a thin Prisma-fetching wrapper around it). Exercises the
   same scenarios as `sandbox-test-data.json` below: true-positive chains, the category
   eligibility gate, the 3-occurrence minimum, a mid-chain amount-tolerance break, and
   cross-account isolation.
 - `src/lib/__tests__/categories.test.ts` — covers the mapping from Plaid's categories to
   Finapse's, the matching query filter, and validation of categories sent by a client.
 - `src/features/transaction/__tests__/transaction.service.test.ts` — covers merchant rule
-  matching and `summarize`, which leaves transfers out of the totals.
+  matching and `summarize`, which leaves transfers out of the totals and takes refunds off
+  spending.
+- `src/features/transaction/__tests__/transfers.test.ts` — covers `findTransferCategories`,
+  which decides whether a card payment, a payment to a person or a cash withdrawal is
+  spending or a transfer between connected accounts.
 - `src/features/plaid/__tests__/plaid.webhook.test.ts` — covers `routeWebhook`, the pure
   function that maps a Plaid `webhook_type` + `webhook_code` (+ error code) to an action
   (`sync` / `reauth` / `ignore`), kept I/O-free so the routing logic is tested without
@@ -41,7 +45,7 @@ a dummy `DATABASE_URL` only so importing `transaction.service.ts` doesn't throw 
 Plaid's default Sandbox test user (`user_good` / `pass_good`) gives every developer the
 same small, repetitive canned dataset. That's fine for a quick smoke test, but it's bad
 for testing anything data-dependent — e.g. the recurring/subscription-detection heuristic
-in `apps/api/src/features/transaction/transaction.service.ts` (`getRecurringTransactionIds`),
+in `apps/api/src/features/transaction/transaction.service.ts` (`getInsights`),
 where the default data's repetitiveness produces coincidental false positives that have
 nothing to do with real subscription behavior.
 

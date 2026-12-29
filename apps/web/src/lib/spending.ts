@@ -1,5 +1,5 @@
 import type { TransactionSummary } from "../api/transactions";
-import { formatWholeMoney } from "./format";
+import { formatWholeBalance } from "./format";
 
 export interface Period {
   /** YYYY-MM-DD, inclusive */
@@ -150,12 +150,6 @@ export function buildSpendingReport({
       }),
     ),
   };
-}
-
-/** "$855", or "-$200" when more went out than came in. */
-export function formatWholeBalance(value: number): string {
-  const rounded = Math.round(value);
-  return `${rounded < 0 ? "-" : ""}${formatWholeMoney(rounded)}`;
 }
 
 /** "8.9% less than before" */

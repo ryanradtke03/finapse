@@ -12,6 +12,7 @@ function row(
   userCategory: string | null = null,
 ) {
   return {
+    id: "t1",
     userCategory,
     personalFinanceCategoryDetail: detail,
     personalFinanceCategory: primary,
@@ -38,8 +39,20 @@ describe("resolveCategory", () => {
     ["LOAN_PAYMENTS", "LOAN_PAYMENTS_CAR_PAYMENT", "DEBT_AND_FEES_LOANS"],
     ["PERSONAL_CARE", "PERSONAL_CARE_GYMS_AND_FITNESS_CENTERS", "HEALTH_GYM"],
     ["TRANSFER_OUT", "TRANSFER_OUT_SAVINGS", "TRANSFERS"],
+    ["LOAN_DISBURSEMENTS", "LOAN_DISBURSEMENTS_PERSONAL", "TRANSFERS"],
   ])("maps %s / %s to %s", (primary, detail, expected) => {
     expect(resolveCategory(row(detail, primary))).toBe(expected);
+  });
+
+  it("puts an override above the bank's category, below the user's", () => {
+    const overrides = new Map([["t1", "OTHER" as const]]);
+    const detail = "TRANSFER_OUT_ACCOUNT_TRANSFER";
+    expect(resolveCategory(row(detail, "TRANSFER_OUT"), overrides)).toBe(
+      "OTHER",
+    );
+    expect(
+      resolveCategory(row(detail, "TRANSFER_OUT", "HOUSING_RENT"), overrides),
+    ).toBe("HOUSING_RENT");
   });
 
   it("goes by the broad category when the detailed one is missing or new", () => {
@@ -66,7 +79,7 @@ describe("isWithin", () => {
 });
 
 describe("buildCategoryWhere", () => {
-  const [byUser, byDetail, byPrimary] = [0, 1, 2];
+  const [byUser, byOverride, byDetail, byPrimary] = [0, 1, 2, 3];
   const branches = (categories: string[]) =>
     buildCategoryWhere(categories).OR as Record<string, unknown>[];
 
@@ -79,6 +92,7 @@ describe("buildCategoryWhere", () => {
     });
     expect(where[byDetail]).toEqual({
       userCategory: null,
+      id: { notIn: [] },
       personalFinanceCategoryDetail: {
         in: ["LOAN_PAYMENTS_MORTGAGE_PAYMENT", "RENT_AND_UTILITIES_RENT"],
       },
@@ -93,6 +107,19 @@ describe("buildCategoryWhere", () => {
     expect(JSON.stringify(branches(["HOUSING"])[byPrimary])).not.toContain(
       noPlaidCategory,
     );
+  });
+
+  it("goes by an override instead of the bank's category", () => {
+    const where = buildCategoryWhere(
+      ["OTHER"],
+      new Map([
+        ["venmo", "OTHER" as const],
+        ["card", "DEBT_AND_FEES" as const],
+      ]),
+    ).OR as Record<string, unknown>[];
+    expect(where[byOverride].id).toEqual({ in: ["venmo"] });
+    expect(where[byDetail].id).toEqual({ notIn: ["venmo", "card"] });
+    expect(where[byPrimary].id).toEqual({ notIn: ["venmo", "card"] });
   });
 
   it("matches a custom category by name", () => {

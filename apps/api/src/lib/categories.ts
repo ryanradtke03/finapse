@@ -44,7 +44,8 @@ const PLAID_PRIMARY: Record<string, Category> = {
   INCOME: "INCOME",
   TRANSFER_IN: "TRANSFERS",
   TRANSFER_OUT: "TRANSFERS",
-  LOAN_DISBURSEMENTS: "DEBT_AND_FEES",
+  // Borrowed money has to be paid back, so it isn't income.
+  LOAN_DISBURSEMENTS: "TRANSFERS",
   LOAN_PAYMENTS: "DEBT_AND_FEES_LOANS",
   BANK_FEES: "DEBT_AND_FEES_BANK_FEES",
   ENTERTAINMENT: "ENTERTAINMENT",
@@ -61,7 +62,11 @@ const PLAID_PRIMARY: Record<string, Category> = {
   OTHER: "OTHER",
 };
 
-/** Plaid's detailed categories that belong somewhere else than their group. */
+/**
+ * Plaid's detailed categories that belong somewhere else than their group. Card
+ * payments and transfers can still turn out to be spending, which depends on
+ * the user's other accounts: see findTransferCategories.
+ */
 const PLAID_DETAILED: Record<string, Category> = {
   // Card purchases are already counted on the card, so paying it off is a
   // transfer. Counting it too would double the spending.
@@ -101,16 +106,27 @@ export const categorySchema = z
   .refine(isCategoryValue, "Unknown category");
 
 interface CategorizedRow {
-  userCategory: string | null;
+  id: string;
+  userCategory?: string | null;
   personalFinanceCategory: string | null;
   personalFinanceCategoryDetail: string | null;
 }
 
-/** A transaction's category: the user's choice, else Plaid's mapped to ours. */
-export function resolveCategory(row: CategorizedRow): CategoryValue {
+/** Categories that depend on more than the transaction itself, by id. */
+export type CategoryOverrides = ReadonlyMap<string, Category>;
+
+/**
+ * A transaction's category: the user's choice, else what its other
+ * transactions say (`overrides`), else Plaid's mapped to ours.
+ */
+export function resolveCategory(
+  row: CategorizedRow,
+  overrides?: CategoryOverrides,
+): CategoryValue {
   // Every write is validated, so what is stored is one of ours.
   if (row.userCategory) return row.userCategory as CategoryValue;
   return (
+    overrides?.get(row.id) ??
     PLAID_DETAILED[row.personalFinanceCategoryDetail ?? ""] ??
     PLAID_PRIMARY[row.personalFinanceCategory ?? ""] ??
     "OTHER"
@@ -130,6 +146,7 @@ export function isWithin(category: string, parent: string): boolean {
  */
 export function buildCategoryWhere(
   categories: string[],
+  overrides: CategoryOverrides = new Map(),
 ): Prisma.TransactionWhereInput {
   const isWanted = (category: string) =>
     categories.some((parent) => isWithin(category, parent));
@@ -146,6 +163,8 @@ export function buildCategoryWhere(
     );
   }
 
+  const overridden = [...overrides.keys()];
+
   return {
     OR: [
       {
@@ -158,10 +177,16 @@ export function buildCategoryWhere(
       },
       {
         userCategory: null,
+        id: { in: overridden.filter((id) => isWanted(overrides.get(id)!)) },
+      },
+      {
+        userCategory: null,
+        id: { notIn: overridden },
         personalFinanceCategoryDetail: { in: plaidCodes(PLAID_DETAILED) },
       },
       {
         userCategory: null,
+        id: { notIn: overridden },
         AND: [
           // SQL's NOT IN never matches null, so null is spelled out.
           {

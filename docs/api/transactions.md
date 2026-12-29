@@ -4,11 +4,34 @@ Browse, filter, summarize, and annotate transactions, plus manual entries.
 All routes are mounted under `/api/v1/transaction` and **require authentication**.
 
 `amount` is **signed**: positive = spending (outflow), negative = income
-(inflow). Summary totals reflect the entire filtered set, and Dashboard/summary
-math excludes internal transfers and card payments.
+(inflow). Summary totals reflect the entire filtered set. See
+[what counts as spending](#what-counts-as-spending) for the exceptions.
 
 Category ids are listed in `packages/types/src/index.ts`. `effectiveCategory` is the
 one to show: the user's choice (`userCategory`), else Plaid's mapped to ours.
+
+### What counts as spending
+
+Anything in Transfers is left out of the summary, unless it is asked for by
+category. The user can move any transaction in or out of it. By default:
+
+| Transaction | Counted as |
+| ----------- | ---------- |
+| Paying a connected card | Transfer. Its purchases are already counted |
+| Paying a card that isn't connected | Spending, in Debt & fees |
+| Payments to people (Venmo, Zelle), wires and ATM cash | Spending, in Other |
+| The same, when the money arrives in another connected account | Transfer |
+| Savings and investment transfers, and transfers in | Transfer |
+| Loan payouts | Transfer |
+| Refunds (money in under a spending category) | Less spending in that category |
+
+A transfer is recognized by the same amount arriving in another connected account
+within 5 days (`apps/api/src/features/transaction/transfers.ts`). A payment
+newer than that counts as a transfer while a card is connected, since the card's
+side can post later.
+
+A refund for something bought in an earlier period can take a category's `total`,
+a day's `spending` or `totalSpent` below zero.
 
 ---
 

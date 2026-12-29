@@ -56,7 +56,11 @@ describe("deriveMerchantKey", () => {
 
 describe("buildMerchantBackfillWhere", () => {
   it("keeps BOTH the merchant filter and the source guard (regression: dup OR)", () => {
-    const where = buildMerchantBackfillWhere("u1", "name:8oz poke", "origin-id");
+    const where = buildMerchantBackfillWhere(
+      "u1",
+      "name:8oz poke",
+      "origin-id",
+    );
 
     // Must exclude the origin row.
     expect(where.id).toEqual({ not: "origin-id" });
@@ -82,20 +86,31 @@ describe("buildMerchantBackfillWhere", () => {
   });
 
   it("matches by entity id when the key is entity-scoped", () => {
-    const where = buildMerchantBackfillWhere("u1", "entity:abc123", "origin-id");
+    const where = buildMerchantBackfillWhere(
+      "u1",
+      "entity:abc123",
+      "origin-id",
+    );
     const and = where.AND as Array<Record<string, unknown>>;
     expect(and[0]).toEqual({ merchantEntityId: "abc123" });
   });
 });
 
 describe("summarize", () => {
+  const on = (
+    day: string,
+    amount: number,
+    category: string,
+    accountType = "depository",
+  ) => ({ date: new Date(day), amount, category, accountType });
+
   const rows = [
-    { date: new Date("2026-12-01"), amount: 1750, category: "HOUSING_RENT" },
-    { date: new Date("2026-12-01"), amount: -2150, category: "INCOME" },
-    { date: new Date("2026-12-02"), amount: 500, category: "TRANSFERS" },
-    { date: new Date("2026-12-02"), amount: -500, category: "TRANSFERS" },
-    { date: new Date("2026-12-03"), amount: 6, category: "DINING" },
-    { date: new Date("2026-12-04"), amount: 30, category: "DINING" },
+    on("2026-12-01", 1750, "HOUSING_RENT"),
+    on("2026-12-01", -2150, "INCOME"),
+    on("2026-12-02", 500, "TRANSFERS"),
+    on("2026-12-02", -500, "TRANSFERS"),
+    on("2026-12-03", 6, "DINING"),
+    on("2026-12-04", 30, "DINING"),
   ];
 
   it("leaves transfers out of every total", () => {
@@ -119,4 +134,57 @@ describe("summarize", () => {
     expect(summary.totalSpent).toBe(2286);
     expect(summary.totalIncome).toBe(2650);
   });
+
+  it("takes a refund off spending instead of adding income", () => {
+    const summary = summarize(
+      [
+        on("2026-12-01", 100, "SHOPPING", "credit"),
+        on("2026-12-05", -30, "SHOPPING", "credit"),
+      ],
+      { includeTransfers: false },
+    );
+    expect(summary).toEqual({
+      byCategory: [{ category: "SHOPPING", total: 70, count: 2 }],
+      byDay: [
+        { date: "2026-12-01", spending: 100, income: 0 },
+        { date: "2026-12-05", spending: -30, income: 0 },
+      ],
+      totalSpent: 70,
+      totalIncome: 0,
+    });
+  });
+
+  it("goes below zero when last month's purchase is refunded", () => {
+    const summary = summarize([on("2026-12-05", -30, "SHOPPING")], {
+      includeTransfers: false,
+    });
+    expect(summary.byCategory).toEqual([
+      { category: "SHOPPING", total: -30, count: 1 },
+    ]);
+    expect(summary.totalSpent).toBe(-30);
+  });
+
+  it("drops a category that was refunded in full, despite float drift", () => {
+    const summary = summarize(
+      [0.1, 0.2, -0.3].map((amount) => on("2026-12-01", amount, "DINING")),
+      { includeTransfers: false },
+    );
+    expect(summary.byCategory).toEqual([]);
+    expect(summary.totalSpent).toBe(0);
+  });
+
+  it.each(["OTHER", "CUSTOM_SIDE_JOB"])(
+    "counts money in under %s as income, except on a card",
+    (category) => {
+      const summary = summarize(
+        [
+          on("2026-12-01", -200, category),
+          on("2026-12-01", -20, category, "credit"),
+        ],
+        { includeTransfers: false },
+      );
+      expect(summary.totalIncome).toBe(200);
+      expect(summary.totalSpent).toBe(-20);
+    },
+  );
 });
