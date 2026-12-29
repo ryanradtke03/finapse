@@ -18,9 +18,9 @@ Create a short-lived Plaid Link token to initialize Link on the frontend.
 
 **Request body**
 
-| Field            | Type   | Required | Notes                                  |
-| ---------------- | ------ | -------- | -------------------------------------- |
-| `institution_id` | string | no       | Present for reconnect / update mode    |
+| Field     | Type   | Required | Notes                                                              |
+| --------- | ------ | -------- | ------------------------------------------------------------------ |
+| `item_id` | string | no       | One of the caller's items, to reconnect it or add accounts to it   |
 
 **Response** `200 OK`
 
@@ -40,6 +40,11 @@ curl -X POST http://localhost:3001/api/v1/plaid/create-link-token \
 Exchange the public token from Link for an access token, persist the item, and
 kick off the initial transaction sync in the background.
 
+If one of the picked accounts is already linked (same bank, account name and
+mask), the token is **not** exchanged. The existing item is synced instead, which
+keeps its history. A login at the same bank that shares no accounts is linked as
+a separate item.
+
 **Auth:** Required · verified email required
 
 **Request body**
@@ -47,15 +52,17 @@ kick off the initial transaction sync in the background.
 | Field                | Type   | Required | Notes                          |
 | -------------------- | ------ | -------- | ------------------------------ |
 | `public_token`       | string | yes      | From Plaid Link `onSuccess`    |
-| `institution`        | object | yes      | Must include `institution.id`  |
+| `institution`        | object | yes      | `id`, `name` and `accounts` from Link |
 
 ```json
-{ "public_token": "public-sandbox-abc", "institution": { "id": "ins_1", "name": "First Platypus Bank" } }
+{ "public_token": "public-sandbox-abc", "institution": { "id": "ins_1", "name": "First Platypus Bank", "accounts": [ { "id": "a_1", "name": "Checking", "mask": "3333", "type": "depository", "subtype": "checking" } ] } }
 ```
 
 **Response** `200 OK` → `{ "success": true }`
 
-**Errors:** `400` missing `public_token` or `institution.id`.
+**Errors:** `400` missing `public_token` or `institution.id`; `409` the bank is
+already linked and needs reconnecting, or only some of the accounts are already
+linked.
 
 ---
 
@@ -72,7 +79,8 @@ delta counts.
 { "added": 12, "modified": 2, "removed": 0 }
 ```
 
-**Errors:** `404` if the item isn't found or isn't owned by the caller.
+**Errors:** `404` if the item isn't found or isn't owned by the caller; `409` if
+the bank login has expired, which also sets the item to `NEEDS_REAUTH`.
 
 ```bash
 curl -X POST http://localhost:3001/api/v1/plaid/sync/item_123 -b cookies.txt
@@ -113,6 +121,13 @@ Register the configured webhook URL on the caller's already-connected items
 Receiver for Plaid webhooks. **Not** cookie-authenticated — trust comes from
 verifying Plaid's `Plaid-Verification` ES256 JWT over the raw request body.
 Acknowledges fast and does any sync work out of band.
+
+| Webhook                                                        | Action                     |
+| -------------------------------------------------------------- | -------------------------- |
+| `TRANSACTIONS` / `SYNC_UPDATES_AVAILABLE`                      | Sync the item              |
+| `ITEM` / `ERROR` with `error.error_code: ITEM_LOGIN_REQUIRED`  | Set it to `NEEDS_REAUTH`   |
+| `ITEM` / `LOGIN_REPAIRED`                                      | Sync, which sets `ACTIVE`  |
+| Anything else                                                  | Ignore                     |
 
 **Auth:** None (Plaid signature verified)
 

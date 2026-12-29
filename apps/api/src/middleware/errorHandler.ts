@@ -1,4 +1,5 @@
 import type { NextFunction, Request, Response } from "express";
+import { toLoggableError } from "../lib/errors";
 
 // example to use in controllers:
 //  throw Object.assign(new Error("Message"), { status: ### });
@@ -28,7 +29,7 @@ export function errorHandler(
 
   // Log only real server errors
   if (status >= 500) {
-    console.error(err);
+    console.error(toLoggableError(err));
   }
 
   return res.status(status).json({

@@ -17,13 +17,11 @@ import { BankLogo } from "./BankLogo";
 export function BankPanel({ item }: { item: PlaidItem }) {
   const name = item.institutionName ?? "Unknown bank";
   const isActive = item.status === "ACTIVE";
-  // Without an institution id, Plaid would connect a new bank instead.
-  const canUpdate = item.institutionId !== null;
 
   const sync = useSyncBank();
   const backfill = useBackfillBank();
   const remove = useRemoveBank();
-  const link = useConnectBank(item.institutionId ?? undefined);
+  const link = useConnectBank(item.id);
   const [confirming, setConfirming] = useState<"backfill" | "remove" | null>(
     null,
   );
@@ -37,7 +35,7 @@ export function BankPanel({ item }: { item: PlaidItem }) {
   const error = link.error || syncError;
 
   const actions: MenuAction[] = [
-    ...(isActive && canUpdate
+    ...(isActive
       ? [
           {
             label: "Add accounts",
@@ -86,12 +84,15 @@ export function BankPanel({ item }: { item: PlaidItem }) {
               {sync.isPending ? "Syncing…" : "Sync now"}
             </Button>
           )}
-          {item.status === "NEEDS_REAUTH" && canUpdate && (
+          {item.status === "NEEDS_REAUTH" && (
             <Button
               size="sm"
               className="flex-1"
               disabled={link.pending}
-              onClick={link.connect}
+              onClick={() => {
+                sync.reset();
+                link.connect();
+              }}
             >
               {link.pending ? "Connecting…" : "Reconnect"}
             </Button>

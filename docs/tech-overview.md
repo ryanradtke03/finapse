@@ -49,7 +49,7 @@ Grouped by area, big-ticket items first.
 
 - **Plaid Link** for connecting multiple institutions; **public-token exchange** → encrypted access token stored as a `PlaidItem`.
 - **Cursor-based `/transactions/sync`** with **added / modified / removed** delta processing; full-resync fallback for schema backfills.
-- **Reauth handling:** `item.login_required` webhook flips item to `NEEDS_REAUTH`.
+- **Reauth handling:** an `ITEM_LOGIN_REQUIRED` error, from a webhook or a failed sync, flips the item to `NEEDS_REAUTH`.
 - **Signed webhook receiver** for auto-sync (see Security).
 
 ## Database (Prisma / Postgres)

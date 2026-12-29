@@ -9,14 +9,14 @@ interface SyncResult {
 }
 
 /**
- * Pass an institution id to get "update" mode when that bank is already
- * linked. After Plaid Link succeeds in update mode, call syncTransactions
- * with `item_id` instead of exchangeToken.
+ * Pass a linked bank's id to get "update" mode, which reconnects that bank or
+ * adds accounts to it. After Plaid Link succeeds in update mode, call
+ * syncTransactions with `item_id` instead of exchangeToken.
  */
-export const createLinkToken = (institutionId?: string) =>
+export const createLinkToken = (itemId?: string) =>
   request<{ link_token: string; mode: "new" | "update"; item_id?: string }>(
     "/plaid/create-link-token",
-    { method: "POST", body: { institution_id: institutionId } },
+    { method: "POST", body: { item_id: itemId } },
   );
 
 export const exchangeToken = (

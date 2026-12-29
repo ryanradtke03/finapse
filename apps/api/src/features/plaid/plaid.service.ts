@@ -6,12 +6,18 @@ import {
 } from "plaid";
 import { prisma } from "../../db/prisma";
 import { decrypt, encrypt } from "../../lib/encryption";
+import { getPlaidErrorCode, toLoggableError } from "../../lib/errors";
 import { plaidClient } from "../../lib/plaidClient";
 import {
   applyMerchantRulesForUser,
   invalidateRecurringCache,
 } from "../transaction/transaction.service";
-import { filterSupportedAccounts, isSupportedAccount } from "./plaid.accounts";
+import {
+  filterSupportedAccounts,
+  isSameAccount,
+  isSupportedAccount,
+} from "./plaid.accounts";
+import { upsertPlaidTransactions } from "./plaid.transactions";
 
 // ─────────────────────────────────────────
 // createLinkToken — new bank connection
@@ -22,10 +28,12 @@ import { filterSupportedAccounts, isSupportedAccount } from "./plaid.accounts";
 // webhooks (manual "Sync now" still works).
 const webhookUrl = process.env.PLAID_WEBHOOK_URL;
 
-export async function createLinkToken(userId: string, institutionId?: string) {
-  if (institutionId) {
+// Pass one of the user's items to open Link in update mode, which repairs that
+// connection or adds accounts to it.
+export async function createLinkToken(userId: string, itemId?: string) {
+  if (itemId) {
     const item = await prisma.plaidItem.findFirst({
-      where: { userId, institutionId },
+      where: { id: itemId, userId },
     });
 
     if (!item) {
@@ -84,9 +92,33 @@ type ExchangeInput = {
   institution: {
     id: string;
     name: string;
-    accounts: InstitutionAccount[];
+    accounts?: InstitutionAccount[];
   };
 };
+
+// The user's existing item that already covers one of the accounts just picked
+// in Link. Sharing a bank isn't enough: it can be a second login there. When
+// either side has no accounts to compare, the bank is all there is to go on.
+async function findDuplicateItem(
+  userId: string,
+  institutionId: string,
+  linkedAccounts: InstitutionAccount[],
+) {
+  const items = await prisma.plaidItem.findMany({
+    where: { userId, institutionId },
+    include: { accounts: true },
+    orderBy: { createdAt: "asc" },
+  });
+
+  return items.find(
+    (item) =>
+      item.accounts.length === 0 ||
+      linkedAccounts.length === 0 ||
+      item.accounts.some((stored) =>
+        linkedAccounts.some((linked) => isSameAccount(stored, linked)),
+      ),
+  );
+}
 
 export async function exchangePublicToken({
   userId,
@@ -98,149 +130,45 @@ export async function exchangePublicToken({
     institutionId: institution.id,
     institutionName: institution.name,
   });
+  const linkedAccounts = institution.accounts ?? [];
   console.log(
     "[exchange] metadata accounts",
-    institution.accounts.map((a) => ({ id: a.id, name: a.name, mask: a.mask })),
+    linkedAccounts.map((a) => ({ id: a.id, name: a.name, mask: a.mask })),
   );
 
-  const existingItem = await prisma.plaidItem.findFirst({
-    where: { userId, institutionId: institution.id },
-  });
+  const duplicate = await findDuplicateItem(
+    userId,
+    institution.id,
+    linkedAccounts,
+  );
 
-  console.log("[exchange] existingItem lookup", {
-    found: !!existingItem,
-    id: existingItem?.id ?? null,
-  });
-
-  if (existingItem) {
-    console.log("[exchange] >>> existing item branch");
+  if (duplicate) {
+    // Plaid says not to exchange the token for a duplicate: that would create a
+    // second item, and at some banks break the first. The existing item keeps
+    // its history and the user's edits, so refresh that one instead. If its
+    // login has expired, this throws and flags it for Reconnect.
+    // https://plaid.com/docs/link/duplicate-items/
+    console.log("[exchange] bank already linked", { itemId: duplicate.id });
+    await syncTransactions(userId, duplicate.id);
 
     const storedAccounts = await prisma.account.findMany({
-      where: { plaidItemId: existingItem.id },
-      select: { plaidAccountId: true, name: true },
+      where: { plaidItemId: duplicate.id },
     });
-
-    console.log(
-      "[exchange] stored accounts in DB",
-      storedAccounts.map((a) => ({ id: a.plaidAccountId, name: a.name })),
+    const hasUnlinkedAccount = linkedAccounts.some(
+      (linked) =>
+        isSupportedAccount(linked) &&
+        !storedAccounts.some((stored) => isSameAccount(stored, linked)),
     );
-
-    const storedIds = new Set(storedAccounts.map((a) => a.plaidAccountId));
-    const newAccounts = institution.accounts.filter(
-      (a) => !storedIds.has(a.id),
-    );
-
-    console.log(
-      "[exchange] new accounts from metadata (not yet in DB)",
-      newAccounts.map((a) => ({ id: a.id, name: a.name })),
-    );
-
-    if (newAccounts.length > 0) {
-      // console.log("[exchange] inserting", newAccounts.length, "new accounts from metadata")
-
-      // await prisma.account.createMany({
-      //   data: newAccounts.map(a => ({
-      //     plaidAccountId: a.id,
-      //     name: a.name,
-      //     mask: a.mask ?? null,
-      //     type: a.type,
-      //     subtype: a.subtype ?? null,
-      //     plaidItemId: existingItem.id,
-      //   })),
-      // })
-
-      // console.log("[exchange] createMany done — now backfilling via accountsGet")
-
-      console.log("[exchange] resetting cursor for full re-sync");
-      await prisma.plaidItem.update({
-        where: { id: existingItem.id },
-        data: { transactionCursor: null, status: "ACTIVE" },
-      });
-      console.log("[exchange] cursor reset ok");
-
-      let decryptedToken: string;
-      try {
-        decryptedToken = decrypt(existingItem.accessToken);
-        console.log("[exchange] decrypt ok");
-      } catch (err) {
-        console.error("[exchange] decrypt FAILED", err);
-        throw err;
-      }
-
-      let accountsRes;
-      try {
-        accountsRes = await plaidClient.accountsGet({
-          access_token: decryptedToken,
-        });
-        console.log(
-          "[exchange] accountsGet returned",
-          accountsRes.data.accounts.length,
-          "accounts",
-        );
-        console.log(
-          "[exchange] accountsGet detail",
-          accountsRes.data.accounts.map((a) => ({
-            account_id: a.account_id,
-            name: a.name,
-            mask: a.mask,
-            balance: a.balances.current,
-            official_name: a.official_name,
-          })),
-        );
-      } catch (err) {
-        console.error("[exchange] accountsGet FAILED", err);
-        throw err;
-      }
-
-      const supportedAccounts = filterSupportedAccounts(
-        accountsRes.data.accounts,
-        "exchange",
+    if (hasUnlinkedAccount) {
+      throw Object.assign(
+        new Error(
+          `Some of those accounts are already linked. To add more from the same login, use "Add accounts" in that bank's menu. For a different login, connect again and leave out the accounts you've already linked.`,
+        ),
+        { status: 409 },
       );
-
-      console.log(
-        "[exchange] upserting",
-        supportedAccounts.length,
-        "supported accounts returned by Plaid",
-      );
-
-      for (const acc of supportedAccounts) {
-        console.log("[exchange] upserting", acc.account_id, acc.name);
-        try {
-          await prisma.account.upsert({
-            where: { plaidAccountId: acc.account_id },
-            create: {
-              plaidAccountId: acc.account_id,
-              name: acc.name,
-              officialName: acc.official_name ?? null,
-              mask: acc.mask ?? null,
-              type: acc.type,
-              subtype: acc.subtype ?? null,
-              balanceCurrent: acc.balances.current ?? null,
-              balanceAvailable: acc.balances.available ?? null,
-              isoCurrencyCode: acc.balances.iso_currency_code ?? "USD",
-              plaidItemId: existingItem.id,
-            },
-            update: {
-              officialName: acc.official_name ?? null,
-              balanceCurrent: acc.balances.current ?? null,
-              balanceAvailable: acc.balances.available ?? null,
-              isoCurrencyCode: acc.balances.iso_currency_code ?? "USD",
-            },
-          });
-          console.log("[exchange] upsert ok", acc.account_id);
-        } catch (err) {
-          console.error("[exchange] upsert FAILED for", acc.account_id, err);
-          throw err;
-        }
-      }
-
-      console.log("[exchange] all upserts done");
-    } else {
-      console.log("[exchange] no new accounts in metadata — nothing to insert");
     }
 
-    console.log("[exchange] existing item branch complete, returning item");
-    return existingItem;
+    return { item: duplicate, alreadyLinked: true };
   }
 
   // New item
@@ -253,7 +181,7 @@ export async function exchangePublicToken({
       itemId: exchangeRes.data.item_id,
     });
   } catch (err) {
-    console.error("[exchange] itemPublicTokenExchange FAILED", err);
+    console.error("[exchange] itemPublicTokenExchange FAILED", toLoggableError(err));
     throw err;
   }
 
@@ -273,7 +201,7 @@ export async function exchangePublicToken({
     });
     console.log("[exchange] PlaidItem created", { newItemId: newItem.id });
   } catch (err) {
-    console.error("[exchange] PlaidItem create FAILED", err);
+    console.error("[exchange] PlaidItem create FAILED", toLoggableError(err));
     throw err;
   }
 
@@ -296,7 +224,7 @@ export async function exchangePublicToken({
       })),
     );
   } catch (err) {
-    console.error("[exchange] accountsGet FAILED for new item", err);
+    console.error("[exchange] accountsGet FAILED for new item", toLoggableError(err));
     throw err;
   }
 
@@ -325,12 +253,12 @@ export async function exchangePublicToken({
       supportedNewAccounts.length,
     );
   } catch (err) {
-    console.error("[exchange] account createMany FAILED", err);
+    console.error("[exchange] account createMany FAILED", toLoggableError(err));
     throw err;
   }
 
   console.log("[exchange] new item branch complete");
-  return newItem;
+  return { item: newItem, alreadyLinked: false };
 }
 
 // ─────────────────────────────────────────
@@ -350,6 +278,34 @@ export async function syncTransactions(
   userId: string,
   plaidItemId: string,
   options: { fullResync?: boolean } = {},
+) {
+  try {
+    return await runSync(userId, plaidItemId, options);
+  } catch (err) {
+    // Without a webhook URL (local dev), a failed sync is the only sign that
+    // the bank login has expired.
+    if (getPlaidErrorCode(err) === "ITEM_LOGIN_REQUIRED") {
+      await markItemNeedsReauth(plaidItemId);
+      throw Object.assign(
+        new Error(
+          "Your bank needs you to sign in again. Choose Reconnect on that bank to keep it up to date.",
+        ),
+        { status: 409 },
+      );
+    }
+    throw err;
+  }
+}
+
+// Saving a first sync of up to two years of history has to finish inside one
+// DB transaction, so that the cursor never gets ahead of the data. Prisma's
+// default limit is 5 seconds.
+const SAVE_TIMEOUT_MS = 60_000;
+
+async function runSync(
+  userId: string,
+  plaidItemId: string,
+  options: { fullResync?: boolean },
 ) {
   console.log("[sync] start", { userId, plaidItemId, fullResync: !!options.fullResync });
 
@@ -515,63 +471,32 @@ export async function syncTransactions(
       console.log("[sync] step 1b done");
     }
 
-    // 2. Upsert added transactions
-    console.log(
-      "[sync] step 2 — upserting",
-      added.length,
-      "added transactions",
+    // 2. Upsert added and modified transactions. Unsupported accounts aren't
+    // stored, so their transactions are skipped.
+    const itemAccounts = await tx.account.findMany({
+      where: { plaidItemId: item.id },
+      select: { id: true, plaidAccountId: true },
+    });
+    const accountIds = new Map(
+      itemAccounts.map((a) => [a.plaidAccountId, a.id]),
     );
-    for (const t of added) {
-      const account = await tx.account.findUnique({
-        where: { plaidAccountId: t.account_id },
-      });
-      if (!account) {
-        console.warn("[sync] no account found for transaction", {
-          transaction_id: t.transaction_id,
-          account_id: t.account_id,
-        });
-        continue;
-      }
-      await tx.transaction.upsert({
-        where: { plaidTransactionId: t.transaction_id },
-        create: mapTransaction(t, account.id),
-        update: mapTransaction(t, account.id),
-      });
-    }
-    console.log("[sync] step 2 done");
-
-    // 3. Upsert modified transactions
-    console.log(
-      "[sync] step 3 — upserting",
-      modified.length,
-      "modified transactions",
+    const saved = await upsertPlaidTransactions(
+      tx,
+      [...added, ...modified],
+      accountIds,
     );
-    for (const t of modified) {
-      const account = await tx.account.findUnique({
-        where: { plaidAccountId: t.account_id },
-      });
-      if (!account) {
-        console.warn("[sync] no account found for modified transaction", {
-          transaction_id: t.transaction_id,
-          account_id: t.account_id,
-        });
-        continue;
-      }
-      await tx.transaction.upsert({
-        where: { plaidTransactionId: t.transaction_id },
-        create: mapTransaction(t, account.id),
-        update: mapTransaction(t, account.id),
-      });
-    }
-    console.log("[sync] step 3 done");
+    console.log("[sync] step 2 done", {
+      saved,
+      received: added.length + modified.length,
+    });
 
-    // 3b. Apply the user's merchant category rules to any newly synced rows
+    // 3. Apply the user's merchant category rules to any newly synced rows
     // that don't yet have an override, so a rule set on one transaction keeps
     // categorizing future transactions from the same merchant (FIN merchant
     // rules). Only touches userCategory-null rows; MANUAL/rule rows untouched.
-    console.log("[sync] step 3b — applying merchant category rules");
+    console.log("[sync] step 3 — applying merchant category rules");
     await applyMerchantRulesForUser(userId, tx);
-    console.log("[sync] step 3b done");
+    console.log("[sync] step 3 done");
 
     // 4. Delete removed transactions
     console.log(
@@ -588,7 +513,7 @@ export async function syncTransactions(
 
     // 5. Save cursor + mark the item healthy. A successful sync proves the
     // connection works, so clear any NEEDS_REAUTH set by the ITEM_LOGIN_REQUIRED
-    // webhook (FIN-111) — this is what makes the Reconnect flow's post-relink
+    // error (FIN-111) — this is what makes the Reconnect flow's post-relink
     // sync flip the item back to ACTIVE. Safe to set unconditionally: a
     // DISCONNECTED item never reaches here (guarded at the top).
     console.log("[sync] step 5 — saving cursor", cursor);
@@ -597,7 +522,7 @@ export async function syncTransactions(
       data: { transactionCursor: cursor, status: "ACTIVE" },
     });
     console.log("[sync] step 5 done");
-  });
+  }, { timeout: SAVE_TIMEOUT_MS });
 
   console.log("[sync] complete", {
     added: added.length,
@@ -626,10 +551,10 @@ export async function findItemByPlaidItemId(plaidItemId: string) {
   });
 }
 
-// Flag an item as needing reconnection (e.g. Plaid's ITEM_LOGIN_REQUIRED
-// webhook). The Accounts page surfaces this via formatLastSynced.
+// Flag an item whose bank login has expired. The Accounts page then offers
+// Reconnect. updateMany, so an item removed in the meantime isn't an error.
 export async function markItemNeedsReauth(itemId: string): Promise<void> {
-  await prisma.plaidItem.update({
+  await prisma.plaidItem.updateMany({
     where: { id: itemId },
     data: { status: "NEEDS_REAUTH" },
   });
@@ -681,7 +606,7 @@ export async function updateItemWebhooks(
         status: "updated",
       });
     } catch (err) {
-      console.error("[updateItemWebhooks] failed for item", item.id, err);
+      console.error("[updateItemWebhooks] failed for item", item.id, toLoggableError(err));
       results.push({
         itemId: item.id,
         institutionName: item.institutionName ?? "Unknown institution",
@@ -692,29 +617,6 @@ export async function updateItemWebhooks(
   }
 
   return results;
-}
-
-function mapTransaction(t: PlaidTransaction, accountId: string) {
-  const locationParts = [t.location?.city, t.location?.region].filter(
-    (part): part is string => !!part,
-  );
-
-  return {
-    plaidTransactionId: t.transaction_id,
-    accountId,
-    amount: t.amount,
-    isoCurrencyCode: t.iso_currency_code ?? "USD",
-    date: new Date(t.date),
-    name: t.name,
-    merchantName: t.merchant_name ?? null,
-    category: t.category ?? [],
-    personalFinanceCategory: t.personal_finance_category?.primary ?? null,
-    personalFinanceCategoryDetail: t.personal_finance_category?.detailed ?? null,
-    paymentChannel: t.payment_channel ?? null,
-    merchantEntityId: t.merchant_entity_id ?? null,
-    location: locationParts.length > 0 ? locationParts.join(", ") : null,
-    pending: t.pending,
-  };
 }
 
 // Institution logos (base64 PNG) from Plaid, cached in-memory per institution
@@ -806,7 +708,7 @@ export async function deletePlaidItem(
   } catch (plaidErr) {
     console.warn(
       `[deleteItem] Plaid itemRemove failed for item ${itemId}, proceeding with DB delete:`,
-      plaidErr,
+      toLoggableError(plaidErr),
     );
   }
 

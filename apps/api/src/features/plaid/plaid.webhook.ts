@@ -6,18 +6,31 @@ import { plaidClient } from "../../lib/plaidClient";
 // and the handler stays a thin switch.
 export type WebhookAction = "sync" | "reauth" | "ignore";
 
-// Decide what to do with a webhook from its type + code. We only act on the two
+// Decide what to do with a webhook from its type + code. We only act on the
 // events that matter for keeping data fresh; everything else is acknowledged
 // and ignored (return 200 so Plaid doesn't retry).
+//
+// An expired bank login arrives as ITEM/ERROR, with the reason in the
+// payload's `error.error_code` (https://plaid.com/docs/api/items/#error).
 export function routeWebhook(
   webhookType: string,
   webhookCode: string,
+  errorCode?: string,
 ): WebhookAction {
   if (webhookType === "TRANSACTIONS" && webhookCode === "SYNC_UPDATES_AVAILABLE") {
     return "sync";
   }
-  if (webhookType === "ITEM" && webhookCode === "ITEM_LOGIN_REQUIRED") {
+  if (
+    webhookType === "ITEM" &&
+    webhookCode === "ERROR" &&
+    errorCode === "ITEM_LOGIN_REQUIRED"
+  ) {
     return "reauth";
+  }
+  // The login works again without going through Reconnect here. Syncing proves
+  // it and clears NEEDS_REAUTH.
+  if (webhookType === "ITEM" && webhookCode === "LOGIN_REPAIRED") {
+    return "sync";
   }
   return "ignore";
 }

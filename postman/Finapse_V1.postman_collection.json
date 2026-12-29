@@ -333,10 +333,10 @@
      "request": {
       "method": "POST",
       "header": [],
-      "description": "Create a short-lived Plaid Link token. Omit `institution_id` for a brand-new connection; pass it to enter update mode (re-auth / add accounts). Attaches `PLAID_WEBHOOK_URL` when configured.\n\n**Auth:** requires a valid session cookie (run **Login** first). Also requires a verified email.",
+      "description": "Create a short-lived Plaid Link token. Omit `item_id` for a brand-new connection; pass it to enter update mode (re-auth / add accounts). Attaches `PLAID_WEBHOOK_URL` when configured.\n\n**Auth:** requires a valid session cookie (run **Login** first). Also requires a verified email.",
       "body": {
        "mode": "raw",
-       "raw": "{\n    \"institution_id\": \"(optional \\u2014 omit for a new connection; set for update/reconnect mode)\"\n}",
+       "raw": "{\n    \"item_id\": \"(optional \\u2014 omit for a new connection; set for update/reconnect mode)\"\n}",
        "options": {
         "raw": {
          "language": "json"

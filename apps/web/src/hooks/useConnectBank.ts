@@ -13,10 +13,10 @@ interface LinkSession {
 }
 
 /**
- * Opens Plaid Link. Pass the institution id of a linked bank to reconnect it or
- * add accounts to it; leave it out to connect a new bank.
+ * Opens Plaid Link. Pass the id of a linked bank to reconnect it or add accounts
+ * to it; leave it out to connect a new bank.
  */
-export function useConnectBank(institutionId?: string) {
+export function useConnectBank(itemId?: string) {
   const queryClient = useQueryClient();
   const [requesting, setRequesting] = useState(false);
   const [session, setSession] = useState<LinkSession | null>(null);
@@ -34,12 +34,18 @@ export function useConnectBank(institutionId?: string) {
           accounts: metadata.accounts,
         });
       }
-      await invalidateBankQueries(queryClient);
     } catch (err) {
       logger.error("Saving the bank connection failed", { err: String(err) });
-      setError("We couldn't finish connecting your bank. Please try again.");
+      setError(
+        getBankErrorMessage(
+          err,
+          "We couldn't finish connecting your bank. Please try again.",
+        ),
+      );
     } finally {
       setSession(null);
+      // Also after a failure, which can mean a bank now needs reconnecting.
+      await invalidateBankQueries(queryClient);
     }
   };
 
@@ -64,8 +70,7 @@ export function useConnectBank(institutionId?: string) {
     setRequesting(true);
     setError("");
     try {
-      const { link_token, mode, item_id } =
-        await createLinkToken(institutionId);
+      const { link_token, mode, item_id } = await createLinkToken(itemId);
       setSession({
         token: link_token,
         itemId: mode === "update" ? item_id : undefined,
