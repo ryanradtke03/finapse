@@ -170,7 +170,7 @@ export function formatTrend(current: number, before: number): string {
 }
 
 export interface CategorySpending {
-  /** One category, or everything folded into "Other". */
+  /** One category, or everything folded together. */
   categories: string[];
   total: number;
 }

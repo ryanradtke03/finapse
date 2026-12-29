@@ -46,12 +46,12 @@ Defined in `schema.prisma`. Summary of the main entities:
 
 - Synced (`source = PLAID`) or user-entered (`source = MANUAL`). Signed `amount` (positive = outflow/spend, negative = inflow).
 - Plaid fields: `merchantName`, `merchantEntityId`, `personalFinanceCategory` (primary) / `personalFinanceCategoryDetail`, `paymentChannel`, `location`, `pending`.
-- User fields: `userCategory` (override), `categorySource` (`null` | `MANUAL` | `MERCHANT_RULE`), `notes`, `tags`.
+- User fields: `userCategory` (override, one of the categories in `@finapse/types` or an older `CUSTOM_*` one), `categorySource` (`null` | `MANUAL` | `MERCHANT_RULE`), `notes`, `tags`.
 - Soft-deleted via `deletedAt` (hidden from all queries).
 
 ### Budget
 
-- Per-user, per-category monthly budget (`category`, `limitAmount`, `periodStart`). Unique per `(userId, category, periodStart)`.
+- Per-user, per-category monthly budget (`category`, `limitAmount`, `periodStart`). Unique per `(userId, category, periodStart)`. The category can be a main one or a subcategory; a Rent budget is part of a Housing one, so it isn't added to the overall limit twice.
 
 ### MerchantCategoryRule
 

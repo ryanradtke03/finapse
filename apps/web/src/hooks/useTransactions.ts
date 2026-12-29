@@ -56,8 +56,7 @@ export function useTransaction(id?: string) {
 }
 
 // distinct categories present in the user's data — used for the Transactions
-// page's filter. (The recategorize picker uses the full curated taxonomy
-// instead, see transactionCategories.ts / FIN-97.)
+// page's filter. (The pickers offer the full list instead, see categories.ts.)
 export function useTransactionCategories() {
   return useQuery({
     queryKey: ["transaction-categories"],

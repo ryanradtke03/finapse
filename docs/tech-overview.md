@@ -61,7 +61,7 @@ Grouped by area, big-ticket items first.
 
 ## Transactions & categorization
 
-- **Layered category resolution** (precedence): user override → merchant rule → recurring/subscription heuristic → Plaid personal-finance category.
+- **Layered category resolution** (precedence): user override → merchant rule → Plaid's category, mapped to Finapse's 14 categories and their subcategories. Subscriptions are detected separately and shown as a tag.
 - **Merchant rules:** recategorizing one transaction can **back-fill every past + future** charge from that merchant (keyed by merchant entity id or name).
 - **Manual transactions**, free-form **notes + tags**.
 - **Filtering** by date / category / search, with pagination and a signed-amount model.

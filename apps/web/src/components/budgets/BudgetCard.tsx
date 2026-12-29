@@ -1,7 +1,7 @@
 import { Ellipsis } from "lucide-react";
 import { getUsageTone, type BudgetUsage } from "../../lib/budgets";
 import { formatWholeMoney } from "../../lib/format";
-import { getTransactionCategoryLabel } from "../../lib/transactionCategories";
+import { getCategoryLabel } from "../../lib/categories";
 import { IconButton } from "../ui/IconButton";
 import { ProgressBar } from "../ui/ProgressBar";
 import { USAGE_BAR, USAGE_TEXT } from "./usageStyles";
@@ -13,7 +13,7 @@ interface BudgetCardProps {
 
 export function BudgetCard({ usage, onEdit }: BudgetCardProps) {
   const { budget, limit, spent } = usage;
-  const label = getTransactionCategoryLabel(budget.category);
+  const label = getCategoryLabel(budget.category);
   const tone = getUsageTone(spent, limit);
 
   return (

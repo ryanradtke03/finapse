@@ -4,7 +4,10 @@ import { request } from "./client";
 export interface SummaryFilters {
   // Each array entry is sent as its own repeated query param.
   accountId?: string[];
+  /** A main category includes its subcategories. */
   category?: string[];
+  /** "true" keeps only transactions tagged as subscriptions. */
+  subscriptions?: string;
   startDate?: string;
   endDate?: string;
 }

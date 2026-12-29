@@ -1,5 +1,12 @@
 import type { Budget } from "@finapse/types";
 import type { TransactionSummary } from "../api/transactions";
+import {
+  getCategoryLabel,
+  getMainCategory,
+  isWithin,
+  NON_SPENDING_CATEGORIES,
+  sumByMainCategory,
+} from "./categories";
 import { todayISO } from "./dateRanges";
 import {
   formatMoney,
@@ -7,10 +14,6 @@ import {
   formatWholeMoney,
   parseCalendarDate,
 } from "./format";
-import {
-  getTransactionCategoryLabel,
-  isCustomCategory,
-} from "./transactionCategories";
 
 type CategorySpending = TransactionSummary["byCategory"];
 
@@ -28,25 +31,13 @@ export interface BudgetUsage {
 
 export type UsageTone = "normal" | "warning" | "danger";
 
-/**
- * Spending is grouped by detailed category, but a budget can also cover a whole
- * group: "FOOD_AND_DRINK" includes "FOOD_AND_DRINK_COFFEE". Custom categories
- * have no groups, so a "Kids" budget must not absorb "Kids Toys".
- */
-function covers(budgetCategory: string, category: string): boolean {
-  if (category === budgetCategory) return true;
-  return (
-    !isCustomCategory(budgetCategory) &&
-    category.startsWith(`${budgetCategory}_`)
-  );
-}
-
+/** Spending in a category. A main one includes its subcategories. */
 export function getSpentOn(
   budgetCategory: string,
   byCategory: CategorySpending,
 ): number {
   return byCategory
-    .filter((row) => covers(budgetCategory, row.category))
+    .filter((row) => isWithin(row.category, budgetCategory))
     .reduce((sum, row) => sum + row.total, 0);
 }
 
@@ -67,14 +58,42 @@ export function getBudgetUsage(
     .sort((a, b) => share(b) - share(a));
 }
 
-/** Spending that no budget covers, biggest first. */
+/**
+ * All limits together. A budget for Rent is already part of one for Housing, so
+ * it doesn't add to the total.
+ */
+export function getTotalLimit(budgets: Budget[]): number {
+  return budgets
+    .filter(
+      (budget) =>
+        !budgets.some(
+          (other) =>
+            other.id !== budget.id && isWithin(budget.category, other.category),
+        ),
+    )
+    .reduce((sum, budget) => sum + Number(budget.limitAmount), 0);
+}
+
+/**
+ * Spending that no budget covers, biggest first. Shown per main category,
+ * unless part of it has a budget: then only the uncovered parts are listed.
+ */
 export function getUnbudgeted(
   budgets: Budget[],
   byCategory: CategorySpending,
 ): CategorySpending {
-  return byCategory
-    .filter((row) => !budgets.some((b) => covers(b.category, row.category)))
-    .sort((a, b) => b.total - a.total);
+  const uncovered = byCategory.filter(
+    ({ category }) =>
+      !NON_SPENDING_CATEGORIES.some((value) => value === category) &&
+      !budgets.some((b) => isWithin(category, b.category)),
+  );
+  const isPartlyBudgeted = ({ category }: CategorySpending[number]) =>
+    budgets.some((b) => isWithin(b.category, getMainCategory(category)));
+
+  return [
+    ...uncovered.filter(isPartlyBudgeted),
+    ...sumByMainCategory(uncovered.filter((row) => !isPartlyBudgeted(row))),
+  ].sort((a, b) => b.total - a.total);
 }
 
 /** Warns from 80% of the limit; danger once it is passed. */
@@ -122,14 +141,14 @@ export function describeMonth(
   return { title, description };
 }
 
-/** "You've spent $1,030 on Food & Drink so far in December." */
+/** "You've spent $1,030 on Dining out so far in December." */
 export function describeCategorySpending(
   category: string,
   spent: number,
   month: Month,
   today = todayISO(),
 ): string {
-  const spending = `${formatWholeMoney(spent)} on ${getTransactionCategoryLabel(category)}`;
+  const spending = `${formatWholeMoney(spent)} on ${getCategoryLabel(category)}`;
 
   if (getMonthPhase(month, today) === "past") {
     return `You spent ${spending} in ${formatMonth(month.startDate)}.`;

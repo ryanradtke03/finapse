@@ -41,6 +41,7 @@ model MerchantCategoryRule {
   userId      String   @map("user_id")
   user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   merchantKey String   @map("merchant_key")
+  // One of the categories in @finapse/types, or an older CUSTOM_* one
   category    String
   createdAt   DateTime @default(now()) @map("created_at")
   updatedAt   DateTime @updatedAt @map("updated_at")
@@ -213,6 +214,7 @@ enum TransactionSource {
 
 model Budget {
   id          String   @id @default(uuid())
+  // One of the categories in @finapse/types, or an older CUSTOM_* one
   category    String
   limitAmount Decimal  @map("limit_amount") @db.Decimal(12, 2)
   periodStart DateTime @map("period_start") @db.Date

@@ -9,6 +9,51 @@ export type TransactionSource = "PLAID" | "MANUAL";
 // How the user signed up / authenticates.
 export type AuthProvider = "google" | "password";
 
+// ─── Categories ───────────────────────────────────────────────────────────────
+
+/** Finapse's own spending categories. Plaid's are mapped to these by the API. */
+export type MainCategory =
+  | "INCOME"
+  | "HOUSING"
+  | "BILLS"
+  | "GROCERIES"
+  | "DINING"
+  | "TRANSPORTATION"
+  | "SHOPPING"
+  | "ENTERTAINMENT"
+  | "HEALTH"
+  | "PERSONAL_CARE"
+  | "TRAVEL"
+  | "DEBT_AND_FEES"
+  | "TRANSFERS"
+  | "OTHER";
+
+/** Always "<main category>_<name>", so the main one can be read off the front. */
+export type Subcategory =
+  | "HOUSING_RENT"
+  | "HOUSING_MORTGAGE"
+  | "HOUSING_HOME"
+  | "BILLS_POWER_AND_WATER"
+  | "BILLS_INTERNET_AND_PHONE"
+  | "BILLS_INSURANCE"
+  | "TRANSPORTATION_GAS"
+  | "TRANSPORTATION_TRANSIT"
+  | "TRANSPORTATION_PARKING_AND_TOLLS"
+  | "TRANSPORTATION_CAR_REPAIRS"
+  | "HEALTH_MEDICAL"
+  | "HEALTH_PHARMACY"
+  | "HEALTH_GYM"
+  | "DEBT_AND_FEES_LOANS"
+  | "DEBT_AND_FEES_BANK_FEES"
+  | "DEBT_AND_FEES_TAXES";
+
+export type Category = MainCategory | Subcategory;
+
+/** Made by a user before the list was fixed. Kept, but no new ones are added. */
+export type CustomCategory = `CUSTOM_${string}`;
+
+export type CategoryValue = Category | CustomCategory;
+
 // ─── Domain Types ─────────────────────────────────────────────────────────────
 
 export interface User {
@@ -66,7 +111,9 @@ export interface Transaction {
   category: string[];
   personalFinanceCategory: string | null;
   personalFinanceCategoryDetail: string | null;
-  userCategory: string | null;
+  userCategory: CategoryValue | null;
+  /** What to show and group by: the user's choice, else the bank's, mapped. */
+  effectiveCategory: CategoryValue;
   categorySource: string | null;
   notes: string | null;
   tags: string[];
@@ -75,13 +122,14 @@ export interface Transaction {
   merchantEntityId: string | null;
   location: string | null;
   pending: boolean;
+  /** Looks like a subscription. A tag on top of the category, not one itself. */
   isRecurring: boolean;
   recurringFrequency: RecurringFrequency | null;
 }
 
 export interface Budget {
   id: string;
-  category: string;
+  category: CategoryValue;
   limitAmount: string;
   periodStart: string;
 }

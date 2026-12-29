@@ -1,59 +1,42 @@
 import { ChevronDown } from "lucide-react";
-import { useMemo, useState } from "react";
-import { useCategoryFilterOptions } from "../../hooks/useCategoryOptions";
-import {
-  getPrimaryCategory,
-  getPrimaryCategoryLabel,
-} from "../../lib/transactionCategories";
+import { useState } from "react";
+import { useCategoryFilterTree } from "../../hooks/useCategoryOptions";
+import { getCategoryColor, getCategoryLabel } from "../../lib/categories";
 import { IconButton } from "../ui/IconButton";
 import { CheckboxRow } from "./CheckboxRow";
 import { FilterMenu } from "./FilterMenu";
 import { summarizeSelection, toggle } from "./selection";
 
-type CategoryOption = ReturnType<typeof useCategoryFilterOptions>[number];
-
-const OTHER_KEY = "__OTHER__";
-
-/** Bucket detailed categories under their broad one, with "Other" last. */
-function groupByPrimary(options: CategoryOption[]) {
-  const groups = Object.entries(
-    options.reduce<Record<string, CategoryOption[]>>((acc, option) => {
-      const key = getPrimaryCategory(option.value) ?? OTHER_KEY;
-      (acc[key] ??= []).push(option);
-      return acc;
-    }, {}),
-  ).map(([key, children]) => ({
-    key,
-    label: key === OTHER_KEY ? "Other" : getPrimaryCategoryLabel(key),
-    children: children.sort((a, b) => a.label.localeCompare(b.label)),
-  }));
-
-  return groups.sort((a, b) => {
-    if (a.key === OTHER_KEY) return 1;
-    if (b.key === OTHER_KEY) return -1;
-    return a.label.localeCompare(b.label);
-  });
-}
+type CategoryGroup = ReturnType<typeof useCategoryFilterTree>[number];
 
 interface CategoryFilterProps {
   values: string[];
   onChange: (values: string[]) => void;
+  subscriptionsOnly: boolean;
+  onSubscriptionsOnlyChange: (subscriptionsOnly: boolean) => void;
 }
 
 /**
- * Two levels: broad buckets (Food & Drink, Shopping, …), each expandable to
- * its detailed categories. Picking a bucket is a shortcut for picking all of
- * its children, so `values` is always a plain list of detailed categories.
+ * Main categories, each expandable to its subcategories, plus the subscription
+ * tag. A main category in `values` stands for everything under it.
  */
-export function CategoryFilter({ values, onChange }: CategoryFilterProps) {
-  const options = useCategoryFilterOptions();
-  const groups = useMemo(() => groupByPrimary(options), [options]);
-  const [expanded, setExpanded] = useState<string[]>([]);
+export function CategoryFilter({
+  values,
+  onChange,
+  subscriptionsOnly,
+  onSubscriptionsOnlyChange,
+}: CategoryFilterProps) {
+  const groups = useCategoryFilterTree();
+  const summary = summarizeSelection(
+    values,
+    "categories",
+    values.map((value) => ({ value, label: getCategoryLabel(value) })),
+  );
 
   return (
     <FilterMenu
       title="Categories"
-      {...summarizeSelection(values, "categories", options)}
+      {...(subscriptionsOnly ? addSubscriptions(values, summary) : summary)}
     >
       {() => (
         <>
@@ -62,51 +45,108 @@ export function CategoryFilter({ values, onChange }: CategoryFilterProps) {
             checked={values.length === 0}
             onChange={() => onChange([])}
           />
-          {groups.map((group) => {
-            const childValues = group.children.map((child) => child.value);
-            const selected = childValues.filter((v) => values.includes(v));
-            const isExpanded = expanded.includes(group.key);
-            return (
-              <div key={group.key}>
-                <div className="flex items-center">
-                  <CheckboxRow
-                    label={group.label}
-                    note={String(childValues.length)}
-                    checked={selected.length === childValues.length}
-                    indeterminate={
-                      selected.length > 0 &&
-                      selected.length < childValues.length
-                    }
-                    onChange={() => onChange(toggle(values, childValues))}
-                  />
-                  <IconButton
-                    label={`Show ${group.label} categories`}
-                    aria-expanded={isExpanded}
-                    onClick={() => setExpanded(toggle(expanded, [group.key]))}
-                  >
-                    <ChevronDown
-                      className={`size-4 transition-transform duration-150 ${isExpanded ? "rotate-180" : ""}`}
-                    />
-                  </IconButton>
-                </div>
-                {isExpanded && (
-                  <div className="flex flex-col pl-7">
-                    {group.children.map((child) => (
-                      <CheckboxRow
-                        key={child.value}
-                        label={child.label}
-                        color={child.color}
-                        checked={values.includes(child.value)}
-                        onChange={() => onChange(toggle(values, [child.value]))}
-                      />
-                    ))}
-                  </div>
-                )}
-              </div>
-            );
-          })}
+          {groups.map((group) => (
+            <CategoryGroupRows
+              key={group.main}
+              group={group}
+              values={values}
+              onChange={onChange}
+            />
+          ))}
+          <div className="mt-2 border-t border-line-soft pt-2">
+            <CheckboxRow
+              label="Subscriptions only"
+              checked={subscriptionsOnly}
+              onChange={() => onSubscriptionsOnlyChange(!subscriptionsOnly)}
+            />
+          </div>
         </>
       )}
     </FilterMenu>
+  );
+}
+
+type Summary = ReturnType<typeof summarizeSelection>;
+
+function addSubscriptions(values: string[], summary: Summary): Summary {
+  return values.length === 0
+    ? { summary: "Subscriptions", shortSummary: "Subscriptions" }
+    : {
+        summary: `${summary.summary}, subscriptions`,
+        shortSummary: summary.shortSummary,
+      };
+}
+
+interface CategoryGroupRowsProps {
+  group: CategoryGroup;
+  values: string[];
+  onChange: (values: string[]) => void;
+}
+
+function CategoryGroupRows({
+  group: { main, subcategories },
+  values,
+  onChange,
+}: CategoryGroupRowsProps) {
+  const [expanded, setExpanded] = useState(false);
+  const label = getCategoryLabel(main);
+  const mainSelected = values.includes(main);
+
+  const toggleMain = () =>
+    onChange(
+      toggle(
+        values.filter((value) => !subcategories.some((sub) => sub === value)),
+        [main],
+      ),
+    );
+
+  // With the whole group selected, unchecking one leaves the others.
+  const toggleSubcategory = (subcategory: string) =>
+    onChange(
+      mainSelected
+        ? [
+            ...values.filter((value) => value !== main),
+            ...subcategories.filter((value) => value !== subcategory),
+          ]
+        : toggle(values, [subcategory]),
+    );
+
+  return (
+    <div>
+      <div className="flex items-center">
+        <CheckboxRow
+          label={label}
+          color={getCategoryColor(main)}
+          checked={mainSelected}
+          indeterminate={
+            !mainSelected && subcategories.some((sub) => values.includes(sub))
+          }
+          onChange={toggleMain}
+        />
+        {subcategories.length > 0 && (
+          <IconButton
+            label={`Show ${label} subcategories`}
+            aria-expanded={expanded}
+            onClick={() => setExpanded(!expanded)}
+          >
+            <ChevronDown
+              className={`size-4 transition-transform duration-150 ${expanded ? "rotate-180" : ""}`}
+            />
+          </IconButton>
+        )}
+      </div>
+      {expanded && (
+        <div className="pl-7">
+          {subcategories.map((subcategory) => (
+            <CheckboxRow
+              key={subcategory}
+              label={getCategoryLabel(subcategory)}
+              checked={mainSelected || values.includes(subcategory)}
+              onChange={() => toggleSubcategory(subcategory)}
+            />
+          ))}
+        </div>
+      )}
+    </div>
   );
 }

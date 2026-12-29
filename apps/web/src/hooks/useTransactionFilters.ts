@@ -7,6 +7,8 @@ import { presetRange } from "../lib/dateRanges";
 export interface TransactionFilterValues {
   accountId?: string[];
   category?: string[];
+  /** "true" keeps only transactions tagged as subscriptions. */
+  subscriptions?: string;
   search?: string;
   startDate?: string;
   endDate?: string;
@@ -19,7 +21,13 @@ export type TransactionFilterUpdates = {
   [K in keyof TransactionFilterValues]?: TransactionFilterValues[K] | null;
 };
 
-const SINGLE_KEYS = ["search", "startDate", "endDate", "range"] as const;
+const SINGLE_KEYS = [
+  "search",
+  "startDate",
+  "endDate",
+  "range",
+  "subscriptions",
+] as const;
 const MULTI_KEYS = ["accountId", "category"] as const;
 
 /**
@@ -95,6 +103,7 @@ export function useTransactionFilters(defaultRange?: string) {
     filters.endDate ||
     filters.accountId ||
     filters.category ||
+    filters.subscriptions ||
     filters.range !== defaultRange,
   );
 

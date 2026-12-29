@@ -11,7 +11,7 @@ All routes are mounted under `/api/v1/budget` and **require authentication**.
 | Field         | Type              | Notes                                  |
 | ------------- | ----------------- | -------------------------------------- |
 | `id`          | string (uuid)     |                                        |
-| `category`    | string            |                                        |
+| `category`    | string            | A main category or subcategory id      |
 | `limitAmount` | string (decimal)  | Serialized as a string, e.g. `"850.00"`|
 | `periodStart` | string (ISO date) | First day of the budget month          |
 | `userId`      | string (uuid)     |                                        |
@@ -28,12 +28,12 @@ Create a budget for a category and month.
 
 | Field         | Type   | Required | Notes                              |
 | ------------- | ------ | -------- | ---------------------------------- |
-| `category`    | string | yes      | Min length 1                       |
+| `category`    | string | yes      | A category id, such as `DINING`    |
 | `limitAmount` | string | yes      | Decimal amount, e.g. `"850.00"`    |
 | `periodStart` | string | yes      | First day of the month (ISO date)  |
 
 ```json
-{ "category": "Food & Drink", "limitAmount": "850.00", "periodStart": "2026-08-01" }
+{ "category": "DINING", "limitAmount": "850.00", "periodStart": "2026-08-01" }
 ```
 
 **Response** `201 Created` — the created budget object.
@@ -41,7 +41,7 @@ Create a budget for a category and month.
 ```json
 {
   "id": "b_9",
-  "category": "Food & Drink",
+  "category": "DINING",
   "limitAmount": "850.00",
   "periodStart": "2026-08-01T00:00:00.000Z",
   "userId": "u_1",
@@ -60,7 +60,7 @@ Create a budget for a category and month.
 ```bash
 curl -X POST http://localhost:3001/api/v1/budget \
   -H "Content-Type: application/json" \
-  -d '{"category":"Food & Drink","limitAmount":"850.00","periodStart":"2026-08-01"}' \
+  -d '{"category":"DINING","limitAmount":"850.00","periodStart":"2026-08-01"}' \
   -b cookies.txt
 ```
 
@@ -82,7 +82,7 @@ List the caller's budgets, optionally filtered to a single month.
 [
   {
     "id": "b_9",
-    "category": "Food & Drink",
+    "category": "DINING",
     "limitAmount": "850.00",
     "periodStart": "2026-08-01T00:00:00.000Z",
     "userId": "u_1",

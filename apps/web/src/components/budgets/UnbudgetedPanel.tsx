@@ -1,6 +1,6 @@
 import type { TransactionSummary } from "../../api/transactions";
 import { formatWholeMoney } from "../../lib/format";
-import { getTransactionCategoryLabel } from "../../lib/transactionCategories";
+import { getCategoryLabel } from "../../lib/categories";
 import { Button } from "../ui/Button";
 import { Panel } from "../ui/Panel";
 
@@ -21,7 +21,7 @@ export function UnbudgetedPanel({ rows, onSetBudget }: UnbudgetedPanelProps) {
       </p>
       <ul>
         {rows.map((row) => {
-          const label = getTransactionCategoryLabel(row.category);
+          const label = getCategoryLabel(row.category);
           return (
             <li
               key={row.category}

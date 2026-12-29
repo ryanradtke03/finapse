@@ -18,32 +18,32 @@ export const SAMPLE_ACCOUNTS: SampleAccount[] = [
 ];
 
 export const SAMPLE_BUDGETS = [
-  { name: "Rent & Utilities", spent: 1841, limit: 2050, nearLimit: true },
+  { name: "Housing", spent: 1750, limit: 1950, nearLimit: true },
   { name: "Transportation", spent: 203, limit: 275, nearLimit: false },
 ];
 
 export const SAMPLE_TRANSACTIONS = [
   {
     merchant: "Chick-fil-A",
-    category: "FOOD_AND_DRINK_FAST_FOOD",
+    category: "DINING",
     date: "Dec 28",
     amount: 9,
   },
   {
     merchant: "Chipotle",
-    category: "FOOD_AND_DRINK_RESTAURANT",
+    category: "DINING",
     date: "Dec 28",
     amount: 44.53,
   },
   {
     merchant: "Trader Joe's",
-    category: "FOOD_AND_DRINK_GROCERIES",
+    category: "GROCERIES",
     date: "Dec 28",
     amount: 73.5,
   },
   {
     merchant: "Peet's Coffee",
-    category: "FOOD_AND_DRINK_COFFEE",
+    category: "DINING",
     date: "Dec 26",
     amount: 4.87,
   },

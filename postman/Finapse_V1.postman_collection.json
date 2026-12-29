@@ -565,10 +565,10 @@
      "request": {
       "method": "POST",
       "header": [],
-      "description": "Create a budget. `category` is a Plaid detailed category or a custom `CUSTOM_*` value; `limitAmount` is a decimal string; `periodStart` is the first of the month. Duplicate category+period returns 409.\n\n**Auth:** requires a valid session cookie (run **Login** first).",
+      "description": "Create a budget. `category` is a Finapse category such as `HOUSING` or `HOUSING_RENT`; `limitAmount` is a decimal string; `periodStart` is the first of the month. Duplicate category+period returns 409.\n\n**Auth:** requires a valid session cookie (run **Login** first).",
       "body": {
        "mode": "raw",
-       "raw": "{\n    \"category\": \"FOOD_AND_DRINK_GROCERIES\",\n    \"limitAmount\": \"500.00\",\n    \"periodStart\": \"2026-08-01\"\n}",
+       "raw": "{\n    \"category\": \"GROCERIES\",\n    \"limitAmount\": \"500.00\",\n    \"periodStart\": \"2026-08-01\"\n}",
        "options": {
         "raw": {
          "language": "json"
@@ -727,14 +727,14 @@
   },
   {
    "name": "Transaction",
-   "description": "Read and edit transactions. Summary/list default to real spending \u2014 transfers and credit-card payments are excluded from headline totals unless a category filter is applied. Category precedence: user override \u2192 subscription heuristic \u2192 Plaid detailed \u2192 Plaid primary.",
+   "description": "Read and edit transactions. Summary/list default to real spending \u2014 transfers and credit-card payments are excluded from headline totals unless a category filter is applied. Category precedence: user override \u2192 Plaid's category mapped to one of Finapse's. Subscriptions are a tag (`isRecurring`).",
    "item": [
     {
      "name": "Get Transaction List",
      "request": {
       "method": "GET",
       "header": [],
-      "description": "Paginated, filterable list. Optional query params: `search` (name/merchant), `category` (repeatable for multi-select), `accountId`, `startDate`/`endDate`, `limit`, `cursor`. Returns transactions plus `nextCursor`, `totalAmount`, `totalCount`.\n\n**Auth:** requires a valid session cookie (run **Login** first).",
+      "description": "Paginated, filterable list. Optional query params: `search` (name/merchant), `category` (repeatable for multi-select), `subscriptions=true`, `accountId`, `startDate`/`endDate`, `limit`, `cursor`. Returns transactions plus `nextCursor`, `totalAmount`, `totalCount`.\n\n**Auth:** requires a valid session cookie (run **Login** first).",
       "url": {
        "raw": "{{baseURL}}/transaction",
        "host": [
@@ -792,7 +792,7 @@
       "description": "Create a manual (non-Plaid) transaction. `amount` positive = spending, negative = income. `category` sets the user override.\n\n**Auth:** requires a valid session cookie (run **Login** first).",
       "body": {
        "mode": "raw",
-       "raw": "{\n    \"accountId\": \"PASTE_ACCOUNT_ID\",\n    \"amount\": 12.5,\n    \"date\": \"2026-08-01\",\n    \"name\": \"Coffee\",\n    \"category\": \"FOOD_AND_DRINK_COFFEE\",\n    \"notes\": null,\n    \"tags\": []\n}",
+       "raw": "{\n    \"accountId\": \"PASTE_ACCOUNT_ID\",\n    \"amount\": 12.5,\n    \"date\": \"2026-08-01\",\n    \"name\": \"Coffee\",\n    \"category\": \"DINING\",\n    \"notes\": null,\n    \"tags\": []\n}",
        "options": {
         "raw": {
          "language": "json"
@@ -897,7 +897,7 @@
       "description": "Edit a transaction. `category` sets the user override (null clears it). `applyToMerchant: \"all\"` also creates a merchant rule that recategorizes this merchant's past and future transactions; `\"future\"` applies to new ones only.\n\n**Auth:** requires a valid session cookie (run **Login** first).",
       "body": {
        "mode": "raw",
-       "raw": "{\n    \"category\": \"GENERAL_MERCHANDISE_ELECTRONICS\",\n    \"notes\": \"reimbursable\",\n    \"tags\": [\n        \"work\"\n    ],\n    \"applyToMerchant\": \"all\"\n}",
+       "raw": "{\n    \"category\": \"SHOPPING\",\n    \"notes\": \"reimbursable\",\n    \"tags\": [\n        \"work\"\n    ],\n    \"applyToMerchant\": \"all\"\n}",
        "options": {
         "raw": {
          "language": "json"
