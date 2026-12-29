@@ -29,7 +29,7 @@ CREATE FUNCTION pg_temp.new_category(old TEXT) RETURNS TEXT LANGUAGE sql IMMUTAB
     -- Everything else goes by Plaid's broad category.
     WHEN starts_with(old, 'INCOME') THEN 'INCOME'
     WHEN starts_with(old, 'TRANSFER_') THEN 'TRANSFERS'
-    WHEN starts_with(old, 'LOAN_DISBURSEMENTS') THEN 'DEBT_AND_FEES'
+    WHEN starts_with(old, 'LOAN_DISBURSEMENTS') THEN 'TRANSFERS'
     WHEN starts_with(old, 'LOAN_PAYMENTS') THEN 'DEBT_AND_FEES_LOANS'
     WHEN starts_with(old, 'BANK_FEES') THEN 'DEBT_AND_FEES_BANK_FEES'
     WHEN starts_with(old, 'ENTERTAINMENT') THEN 'ENTERTAINMENT'
