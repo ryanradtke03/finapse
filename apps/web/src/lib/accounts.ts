@@ -59,9 +59,12 @@ export function describeLastSync(item: PlaidItem, now = Date.now()): string {
 
 /**
  * Errors from bank actions are mostly Plaid's own ("Request failed with status
- * code 400"), so only the "verify your email" refusal is shown as is.
+ * code 400"), so only the ones the API words for people are shown as is: 403,
+ * to verify your email, and 409, when a bank is already linked or needs a new
+ * sign-in.
  */
 export function getBankErrorMessage(error: unknown, fallback: string): string {
-  const isVerifyEmail = error instanceof ApiError && error.status === 403;
-  return isVerifyEmail ? error.message : fallback;
+  const isReadable =
+    error instanceof ApiError && (error.status === 403 || error.status === 409);
+  return isReadable ? error.message : fallback;
 }

@@ -1,4 +1,5 @@
 import type { NextFunction, Request, Response } from "express";
+import { toLoggableError } from "../../lib/errors";
 import {
   createLinkToken,
   deletePlaidAccount,
@@ -19,8 +20,8 @@ export async function createLinkTokenHandler(
 ) {
   try {
     const userId = req.user!.id;
-    const { institution_id } = req.body; // optional
-    const result = await createLinkToken(userId, institution_id);
+    const { item_id } = req.body; // optional
+    const result = await createLinkToken(userId, item_id);
     return res.json(result);
   } catch (err) {
     return next(err);
@@ -38,7 +39,6 @@ export async function exchangePublicTokenHandler(
 
     if (!public_token || !institution?.id) {
       console.error("[exchange-token] invalid request body", {
-        body: req.body,
         hasPublicToken: !!public_token,
         hasInstitution: !!institution,
       });
@@ -48,16 +48,19 @@ export async function exchangePublicTokenHandler(
       );
     }
 
-    const item = await exchangePublicToken({
+    const { item, alreadyLinked } = await exchangePublicToken({
       userId,
       public_token,
       institution,
     });
 
-    // Kick off initial sync in background — don't await
-    syncTransactions(userId, item.id).catch((err) =>
-      console.error("[sync] initial sync failed:", err),
-    );
+    // Kick off initial sync in background — don't await. A bank that was
+    // already linked has just been synced.
+    if (!alreadyLinked) {
+      syncTransactions(userId, item.id).catch((err) =>
+        console.error("[sync] initial sync failed:", toLoggableError(err)),
+      );
+    }
 
     return res.json({ success: true });
   } catch (err) {
@@ -132,11 +135,15 @@ export async function plaidWebhookHandler(
       return res.status(401).json({ error: "Invalid webhook signature" });
     }
 
-    const { webhook_type, webhook_code, item_id } = req.body ?? {};
+    const { webhook_type, webhook_code, item_id, error } = req.body ?? {};
 
     const action =
       typeof item_id === "string"
-        ? routeWebhook(String(webhook_type), String(webhook_code))
+        ? routeWebhook(
+            String(webhook_type),
+            String(webhook_code),
+            error?.error_code,
+          )
         : "ignore";
 
     // Always 200 for anything we don't act on, so Plaid stops retrying.

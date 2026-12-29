@@ -16,9 +16,13 @@ root as `npm run test`). Test files live next to the code they cover, under `__t
   `buildDetailedCategoryWhere` (the SUBSCRIPTION sentinel branch and the legacy
   primary-category fallback).
 - `src/features/plaid/__tests__/plaid.webhook.test.ts` — covers `routeWebhook`, the pure
-  function that maps a Plaid `webhook_type` + `webhook_code` to an action
+  function that maps a Plaid `webhook_type` + `webhook_code` (+ error code) to an action
   (`sync` / `reauth` / `ignore`), kept I/O-free so the routing logic is tested without
   hitting Plaid or the DB.
+- `src/features/plaid/__tests__/plaid.service.test.ts` — covers relinking a bank and expired
+  logins, with Prisma and the Plaid client mocked.
+- `src/lib/__tests__/errors.test.ts` — sends a real Plaid SDK request to a local server that
+  fails it, and checks that the logged error holds neither the secret nor the access token.
 
 Run with:
 

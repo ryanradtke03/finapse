@@ -3,6 +3,7 @@ import * as jwt from "jsonwebtoken";
 import { requireEnv } from "../../config/env";
 import { prisma } from "../../db/prisma";
 import { decrypt } from "../../lib/encryption";
+import { toLoggableError } from "../../lib/errors";
 import { sendEmail } from "../../lib/email";
 import { passwordResetEmail, verificationEmail } from "../../lib/emailTemplates";
 import { plaidClient } from "../../lib/plaidClient";
@@ -325,7 +326,7 @@ export async function deleteUserAccount(userId: string): Promise<void> {
     } catch (err) {
       console.warn(
         `[deleteUserAccount] Plaid itemRemove failed for item ${item.id}, proceeding with delete:`,
-        err,
+        toLoggableError(err),
       );
     }
   }

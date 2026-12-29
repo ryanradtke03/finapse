@@ -35,6 +35,20 @@ export function isSupportedAccount(account: AccountShape): boolean {
   return account.subtype != null && allowed.includes(account.subtype);
 }
 
+type AccountIdentity = {
+  name: string;
+  mask: string | null;
+};
+
+/**
+ * Whether two records are the same account at one bank. Plaid issues new ids
+ * each time a login is linked, so name and mask are what it says to compare.
+ * Some banks give no mask, which leaves the name.
+ */
+export function isSameAccount(a: AccountIdentity, b: AccountIdentity): boolean {
+  return a.name === b.name && (a.mask === b.mask || !a.mask || !b.mask);
+}
+
 /**
  * Keep only the accounts Finapse models, logging what was dropped so a
  * "where did my mortgage go" report is answerable from the server logs.

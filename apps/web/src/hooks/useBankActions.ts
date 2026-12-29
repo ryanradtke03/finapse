@@ -21,7 +21,8 @@ function useBankMutation<T>(mutationFn: (id: string) => Promise<T>) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn,
-    onSuccess: () => invalidateBankQueries(queryClient),
+    // Also after a failure, which can mean the bank now needs reconnecting.
+    onSettled: () => invalidateBankQueries(queryClient),
   });
 }
 

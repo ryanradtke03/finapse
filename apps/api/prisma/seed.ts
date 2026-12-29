@@ -13,6 +13,7 @@ import {
   syncTransactions,
 } from "../src/features/plaid/plaid.service";
 import { encrypt } from "../src/lib/encryption";
+import { toLoggableError } from "../src/lib/errors";
 import { plaidClient } from "../src/lib/plaidClient";
 
 // ── Demo account (FIN-114) ──────────────────────────────────────────────────
@@ -437,7 +438,7 @@ async function main() {
   try {
     await connectSandboxBank(userId);
   } catch (err) {
-    console.error("[seed] Plaid sandbox connect failed (continuing):", err);
+    console.error("[seed] Plaid sandbox connect failed (continuing):", toLoggableError(err));
   }
 
   await seedDemoData(userId);
@@ -450,7 +451,7 @@ main()
     await prisma.$disconnect();
   })
   .catch(async (err) => {
-    console.error(err);
+    console.error(toLoggableError(err));
     await prisma.$disconnect();
     process.exit(1);
   });

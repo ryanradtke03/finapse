@@ -7,8 +7,17 @@ describe("routeWebhook", () => {
     expect(routeWebhook("TRANSACTIONS", "SYNC_UPDATES_AVAILABLE")).toBe("sync");
   });
 
-  it("flags reauth on ITEM/ITEM_LOGIN_REQUIRED", () => {
-    expect(routeWebhook("ITEM", "ITEM_LOGIN_REQUIRED")).toBe("reauth");
+  it("flags reauth on ITEM/ERROR with ITEM_LOGIN_REQUIRED", () => {
+    expect(routeWebhook("ITEM", "ERROR", "ITEM_LOGIN_REQUIRED")).toBe("reauth");
+  });
+
+  it("ignores other item errors", () => {
+    expect(routeWebhook("ITEM", "ERROR", "ITEM_LOCKED")).toBe("ignore");
+    expect(routeWebhook("ITEM", "ERROR")).toBe("ignore");
+  });
+
+  it("syncs on ITEM/LOGIN_REPAIRED, to clear the reauth flag", () => {
+    expect(routeWebhook("ITEM", "LOGIN_REPAIRED")).toBe("sync");
   });
 
   it("ignores unrelated transaction codes", () => {
@@ -25,7 +34,7 @@ describe("routeWebhook", () => {
   it("does not cross type/code boundaries", () => {
     // right code, wrong type — must not sync
     expect(routeWebhook("ITEM", "SYNC_UPDATES_AVAILABLE")).toBe("ignore");
-    expect(routeWebhook("TRANSACTIONS", "ITEM_LOGIN_REQUIRED")).toBe("ignore");
+    expect(routeWebhook("TRANSACTIONS", "ERROR", "ITEM_LOGIN_REQUIRED")).toBe("ignore");
   });
 });
 
