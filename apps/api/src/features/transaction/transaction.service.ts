@@ -1,7 +1,9 @@
 import { randomUUID } from "node:crypto";
+import type { Category } from "@finapse/types";
 import { Prisma, type Transaction } from "@prisma/client";
 import { prisma } from "../../db/prisma";
 import { buildCategoryWhere, resolveCategory } from "../../lib/categories";
+import { findTransferCategories } from "./transfers";
 
 interface GetTransactionsParams {
   userId: string;
@@ -30,7 +32,7 @@ export async function getTransactionsList(params: GetTransactionsParams) {
 
   const take = Math.min(limit ?? 20, 100); // default 20, hard cap 100
 
-  const recurringIds = await getRecurringTransactionIds(userId);
+  const insights = await getInsights(userId);
 
   // independent OR-groups get combined under AND so they don't clobber each other
   const and: Prisma.TransactionWhereInput[] = [];
@@ -45,10 +47,12 @@ export async function getTransactionsList(params: GetTransactionsParams) {
   }
 
   if (category && category.length > 0) {
-    and.push(buildCategoryWhere(category));
+    and.push(buildCategoryWhere(category, insights.transferCategories));
   }
 
-  if (subscriptions) and.push({ id: { in: Array.from(recurringIds) } });
+  if (subscriptions) {
+    and.push({ id: { in: Array.from(insights.recurringIds) } });
+  }
 
   const where: Prisma.TransactionWhereInput = {
     ...buildOwnershipWhere(userId),
@@ -78,7 +82,7 @@ export async function getTransactionsList(params: GetTransactionsParams) {
   const nextCursor = rows.length === take ? rows[rows.length - 1].id : null;
 
   return {
-    transactions: rows.map((row) => withDerivedFields(row, recurringIds)),
+    transactions: rows.map((row) => withDerivedFields(row, insights)),
     nextCursor,
     totalAmount: totals._sum.amount?.toNumber() ?? 0,
     totalCount: totals._count,
@@ -87,14 +91,14 @@ export async function getTransactionsList(params: GetTransactionsParams) {
 
 // Adds what isn't stored: the category to show, and the subscription tag. The
 // isRecurring column is never populated by sync, so the heuristic replaces it
-// (see getRecurringTransactionIds).
+// (see computeRecurringIds).
 function withDerivedFields<T extends Transaction>(
   row: T,
-  recurringIds: Set<string>,
+  { recurringIds, transferCategories }: Insights,
 ) {
   return {
     ...row,
-    effectiveCategory: resolveCategory(row),
+    effectiveCategory: resolveCategory(row, transferCategories),
     isRecurring: recurringIds.has(row.id),
   };
 }
@@ -246,7 +250,7 @@ export function computeRecurringIds(rows: RecurringCandidateRow[]): Set<string> 
   return recurringIds;
 }
 
-// FIN-94: computing the recurring set is a full-table scan, and a single
+// FIN-94: computing insights is a full-table scan, and a single
 // Transactions page load fires several independent requests (list, categories,
 // summary), each of which would otherwise re-scan from scratch. Cache the
 // result per user for a short window so those sibling requests share one scan.
@@ -255,32 +259,43 @@ export function computeRecurringIds(rows: RecurringCandidateRow[]): Set<string> 
 // request, not one request calling the scan repeatedly — so the cache is
 // deliberately cross-request, keyed by user, with a short TTL as a staleness
 // backstop. It's invalidated explicitly whenever the underlying data changes,
-// which in practice is only a Plaid sync: manual transactions carry no
-// personalFinanceCategory (so they're never subscription-eligible) and
-// deleteTransaction only ever removes MANUAL rows, so neither can alter the
-// set. In-memory + single-instance by design; a multi-instance deploy would
+// which in practice is only a Plaid sync or a removed bank or account: manual transactions carry no
+// personalFinanceCategory (so they're never subscription-eligible, and aren't
+// matched as transfers) and deleteTransaction only ever removes MANUAL rows, so
+// neither can alter them. In-memory + single-instance by design; a multi-instance deploy would
 // move this to a shared cache.
-const RECURRING_CACHE_TTL_MS = 30_000;
-const recurringCache = new Map<
-  string,
-  { ids: Set<string>; expiresAt: number }
->();
+const INSIGHTS_CACHE_TTL_MS = 30_000;
 
-export function invalidateRecurringCache(userId: string): void {
-  recurringCache.delete(userId);
+/** What only shows when a user's transactions are looked at together. */
+interface Insights {
+  /** Transactions that look like subscriptions. */
+  recurringIds: Set<string>;
+  /** See findTransferCategories. */
+  transferCategories: Map<string, Category>;
 }
 
-// Thin I/O wrapper: fetch the candidate rows from the DB, convert Prisma's
-// Decimal to a plain number, hand off to the pure computeRecurringIds above.
-async function getRecurringTransactionIds(userId: string): Promise<Set<string>> {
-  const cached = recurringCache.get(userId);
-  if (cached && cached.expiresAt > Date.now()) return cached.ids;
+const insightsCache = new Map<
+  string,
+  { insights: Insights; expiresAt: number }
+>();
 
-  const rows = await prisma.transaction.findMany({
+export function invalidateInsights(userId: string): void {
+  insightsCache.delete(userId);
+}
+
+// Thin I/O wrapper: fetch the rows from the DB, convert Prisma's Decimal to a
+// plain number, hand off to the pure functions.
+async function getInsights(userId: string): Promise<Insights> {
+  const cached = insightsCache.get(userId);
+  if (cached && cached.expiresAt > Date.now()) return cached.insights;
+
+  const found = await prisma.transaction.findMany({
     where: buildOwnershipWhere(userId),
     select: {
       id: true,
       accountId: true,
+      account: { select: { type: true } },
+      source: true,
       merchantName: true,
       name: true,
       date: true,
@@ -289,34 +304,44 @@ async function getRecurringTransactionIds(userId: string): Promise<Set<string>> 
       personalFinanceCategoryDetail: true,
     },
   });
+  const rows = found.map((row) => ({
+    ...row,
+    accountType: row.account.type,
+    amount: row.amount.toNumber(),
+  }));
 
-  const ids = computeRecurringIds(
-    rows.map((r) => ({ ...r, amount: r.amount.toNumber() })),
-  );
-  recurringCache.set(userId, {
-    ids,
-    expiresAt: Date.now() + RECURRING_CACHE_TTL_MS,
+  const insights = {
+    recurringIds: computeRecurringIds(rows),
+    // Manual rows always have the user's own category.
+    transferCategories: findTransferCategories(
+      rows.filter((row) => row.source !== "MANUAL"),
+    ),
+  };
+  insightsCache.set(userId, {
+    insights,
+    expiresAt: Date.now() + INSIGHTS_CACHE_TTL_MS,
   });
-  return ids;
+  return insights;
 }
 
 // Distinct categories across the user's transactions, for the category filter.
 export async function getDistinctCategories(userId: string) {
-  const rows = await prisma.transaction.findMany({
-    where: buildOwnershipWhere(userId),
-    distinct: [
-      "userCategory",
-      "personalFinanceCategoryDetail",
-      "personalFinanceCategory",
-    ],
-    select: {
-      userCategory: true,
-      personalFinanceCategoryDetail: true,
-      personalFinanceCategory: true,
-    },
-  });
+  const [rows, { transferCategories }] = await Promise.all([
+    prisma.transaction.findMany({
+      where: buildOwnershipWhere(userId),
+      select: {
+        id: true,
+        userCategory: true,
+        personalFinanceCategoryDetail: true,
+        personalFinanceCategory: true,
+      },
+    }),
+    getInsights(userId),
+  ]);
 
-  return Array.from(new Set(rows.map(resolveCategory))).sort();
+  return Array.from(
+    new Set(rows.map((row) => resolveCategory(row, transferCategories))),
+  ).sort();
 }
 
 export async function getTransactionById(
@@ -346,9 +371,7 @@ export async function getTransactionById(
     throw Object.assign(new Error("Transaction not found"), { status: 404 });
   }
 
-  const recurringIds = await getRecurringTransactionIds(userId);
-
-  return withDerivedFields(transaction, recurringIds);
+  return withDerivedFields(transaction, await getInsights(userId));
 }
 
 // Stable key used to group a merchant's transactions for category rules.
@@ -446,7 +469,7 @@ export async function updateTransaction(
     }
   }
 
-  return withDerivedFields(updated, await getRecurringTransactionIds(userId));
+  return withDerivedFields(updated, await getInsights(userId));
 }
 
 // Creates/updates the merchant rule and, when backfill is requested, applies it
@@ -601,17 +624,20 @@ export async function createTransaction(
 
   // Shape-compatible with getTransactionById; a brand-new row is never
   // flagged recurring (the heuristic needs 3+ occurrences).
-  return withDerivedFields(created, new Set());
+  return withDerivedFields(created, await getInsights(userId));
 }
 
 export async function getTransactionSummary(params: GetSummaryParams) {
   const { userId, startDate, endDate, accountId, category, subscriptions } =
     params;
 
+  const { recurringIds, transferCategories } = await getInsights(userId);
+
   const and: Prisma.TransactionWhereInput[] = [];
-  if (category?.length) and.push(buildCategoryWhere(category));
+  if (category?.length) {
+    and.push(buildCategoryWhere(category, transferCategories));
+  }
   if (subscriptions) {
-    const recurringIds = await getRecurringTransactionIds(userId);
     and.push({ id: { in: Array.from(recurringIds) } });
   }
 
@@ -623,8 +649,10 @@ export async function getTransactionSummary(params: GetSummaryParams) {
       AND: and,
     },
     select: {
+      id: true,
       date: true,
       amount: true,
+      account: { select: { type: true } },
       userCategory: true,
       personalFinanceCategoryDetail: true,
       personalFinanceCategory: true,
@@ -635,20 +663,48 @@ export async function getTransactionSummary(params: GetSummaryParams) {
     rows.map((row) => ({
       date: row.date,
       amount: row.amount.toNumber(),
-      category: resolveCategory(row),
+      category: resolveCategory(row, transferCategories),
+      accountType: row.account.type,
     })),
     // Asking for a category by name shows it, even Transfers.
     { includeTransfers: Boolean(category?.length) },
   );
 }
 
+export interface SummaryRow {
+  date: Date;
+  /** Positive is money out. */
+  amount: number;
+  category: string;
+  accountType: string;
+}
+
 /**
- * Totals per category and per day. Transfers are money moving between the
- * user's own accounts or paying off a card, not spending or income, so they are
- * left out unless asked for. Exported for unit testing.
+ * Whether money in is earned, rather than a refund of something bought. Money
+ * in under a spending category is a refund. "Other" and custom categories could
+ * be either, so there it goes by the account: cards only receive refunds.
+ */
+function isIncome({ category, accountType }: SummaryRow): boolean {
+  if (category === "INCOME" || category === "TRANSFERS") return true;
+  const isUnclear = category === "OTHER" || category.startsWith("CUSTOM_");
+  return isUnclear && accountType !== "credit";
+}
+
+/** Adding up cents as floats drifts: 0.1 + 0.2 - 0.3 isn't 0. */
+function roundToCents(amount: number): number {
+  // Adding 0 turns -0 into 0.
+  return Math.round(amount * 100) / 100 + 0;
+}
+
+/**
+ * Totals per category and per day. Refunds are taken off the spending in their
+ * category, which goes below zero when more came back than went out. Transfers
+ * are money moving between the user's own accounts or paying off a card, not
+ * spending or income, so they are left out unless asked for. Exported for unit
+ * testing.
  */
 export function summarize(
-  rows: { date: Date; amount: number; category: string }[],
+  rows: SummaryRow[],
   { includeTransfers }: { includeTransfers: boolean },
 ) {
   const categories = new Map<string, { total: number; count: number }>();
@@ -656,7 +712,8 @@ export function summarize(
   let totalSpent = 0;
   let totalIncome = 0;
 
-  for (const { date, amount, category } of rows) {
+  for (const row of rows) {
+    const { date, amount, category } = row;
     if (amount === 0) continue;
     if (category === "TRANSFERS" && !includeTransfers) continue;
 
@@ -664,7 +721,7 @@ export function summarize(
     const day = days.get(dayKey) ?? { spending: 0, income: 0 };
     days.set(dayKey, day);
 
-    if (amount < 0) {
+    if (amount < 0 && isIncome(row)) {
       day.income -= amount;
       totalIncome -= amount;
       continue;
@@ -679,15 +736,20 @@ export function summarize(
   }
 
   return {
-    byCategory: Array.from(categories, ([category, data]) => ({
+    byCategory: Array.from(categories, ([category, { total, count }]) => ({
       category,
-      ...data,
-    })).sort((a, b) => b.total - a.total),
-    byDay: Array.from(days, ([date, data]) => ({ date, ...data })).sort(
-      (a, b) => a.date.localeCompare(b.date),
-    ),
-    totalSpent,
-    totalIncome,
+      total: roundToCents(total),
+      count,
+    }))
+      .filter(({ total }) => total !== 0)
+      .sort((a, b) => b.total - a.total),
+    byDay: Array.from(days, ([date, { spending, income }]) => ({
+      date,
+      spending: roundToCents(spending),
+      income: roundToCents(income),
+    })).sort((a, b) => a.date.localeCompare(b.date)),
+    totalSpent: roundToCents(totalSpent),
+    totalIncome: roundToCents(totalIncome),
   };
 }
 

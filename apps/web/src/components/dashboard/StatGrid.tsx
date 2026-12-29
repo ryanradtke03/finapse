@@ -1,9 +1,5 @@
-import { formatWholeMoney } from "../../lib/format";
-import {
-  formatTrend,
-  formatWholeBalance,
-  type SpendingReport,
-} from "../../lib/spending";
+import { formatWholeBalance, formatWholeMoney } from "../../lib/format";
+import { formatTrend, type SpendingReport } from "../../lib/spending";
 import { Skeleton } from "../ui/PageState";
 import { StatCard } from "../ui/StatCard";
 
@@ -31,7 +27,7 @@ export function StatGrid({ report }: { report?: SpendingReport }) {
     <dl className={GRID}>
       <StatCard
         label="Spending"
-        value={formatWholeMoney(spent)}
+        value={formatWholeBalance(spent)}
         note={before && formatTrend(spent, before.spent)}
       />
       <StatCard
@@ -47,7 +43,7 @@ export function StatGrid({ report }: { report?: SpendingReport }) {
       />
       <StatCard
         label="Average a day"
-        value={formatWholeMoney(averagePerDay)}
+        value={formatWholeBalance(averagePerDay)}
         note={
           elapsedDays === 0
             ? "Hasn't started yet"

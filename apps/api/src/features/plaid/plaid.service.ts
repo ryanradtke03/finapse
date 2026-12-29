@@ -10,7 +10,7 @@ import { getPlaidErrorCode, toLoggableError } from "../../lib/errors";
 import { plaidClient } from "../../lib/plaidClient";
 import {
   applyMerchantRulesForUser,
-  invalidateRecurringCache,
+  invalidateInsights,
 } from "../transaction/transaction.service";
 import {
   filterSupportedAccounts,
@@ -530,10 +530,9 @@ async function runSync(
     removed: removedIds.length,
   });
 
-  // Transactions changed, so the cached heuristic recurring set is now stale
-  // (see getRecurringTransactionIds / FIN-94). Drop it so the next read
-  // recomputes.
-  invalidateRecurringCache(userId);
+  // Transactions changed, so the cached insights are now stale (see
+  // getInsights / FIN-94). Drop them so the next read recomputes.
+  invalidateInsights(userId);
 
   return {
     added: added.length,
@@ -715,6 +714,7 @@ export async function deletePlaidItem(
   await prisma.plaidItem.delete({
     where: { id: item.id },
   });
+  invalidateInsights(userId);
 }
 
 export async function deletePlaidAccount(
@@ -734,4 +734,5 @@ export async function deletePlaidAccount(
   await prisma.account.delete({
     where: { id: account.id },
   });
+  invalidateInsights(userId);
 }

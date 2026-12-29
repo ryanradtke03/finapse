@@ -11,9 +11,9 @@ import {
 } from "recharts";
 import { DESKTOP_QUERY, useMediaQuery } from "../../hooks/useMediaQuery";
 import {
-  formatMoney,
+  formatBalance,
   formatShortDate,
-  formatWholeMoney,
+  formatWholeBalance,
 } from "../../lib/format";
 
 interface SpendingChartPoint {
@@ -35,27 +35,34 @@ interface SpendingChartProps {
 
 const AXIS_TICK = { fill: "var(--color-muted)", fontSize: 12 };
 
-/** Round steps from $0 up to the first one that clears the data. */
+/**
+ * Round steps that clear the data on both sides of $0. It only goes below when
+ * refunds outweigh spending.
+ */
 function pickMoneyTicks(data: SpendingChartPoint[]): number[] {
-  const max = Math.max(
-    1,
-    ...data.map((point) => Math.max(point.current ?? 0, point.previous ?? 0)),
-  );
-  const magnitude = 10 ** Math.floor(Math.log10(max / 4));
+  const values = data.flatMap((point) => [
+    point.current ?? 0,
+    point.previous ?? 0,
+  ]);
+  const min = Math.min(0, ...values);
+  const max = Math.max(min < 0 ? 0 : 1, ...values);
+  const range = max - min;
+  const magnitude = 10 ** Math.floor(Math.log10(range / 4));
   const step =
     [1, 2, 2.5, 5, 10]
       .map((factor) => factor * magnitude)
-      .find((size) => size * 5 >= max) ?? max;
-  const count = Math.ceil(max / step) + 1;
-  return Array.from({ length: count }, (_, i) => i * step);
+      .find((size) => size * 5 >= range) ?? range;
+  const first = Math.floor(min / step);
+  const count = Math.ceil(max / step) - first + 1;
+  return Array.from({ length: count }, (_, i) => (first + i) * step);
 }
 
 function formatAxisMoney(value: number): string {
-  if (value < 1000) return formatWholeMoney(value);
-  const thousands = (value / 1000).toLocaleString(undefined, {
+  if (Math.abs(value) < 1000) return formatWholeBalance(value);
+  const thousands = Math.abs(value / 1000).toLocaleString(undefined, {
     maximumFractionDigits: 1,
   });
-  return `$${thousands}k`;
+  return `${value < 0 ? "-" : ""}$${thousands}k`;
 }
 
 /** Evenly spread dates that always include the first and last day. */
@@ -70,10 +77,10 @@ function pickDateTicks(data: SpendingChartPoint[], max: number): string[] {
 
 function describe(latest?: SpendingChartPoint): string {
   if (!latest) return "Running total of spending";
-  const total = `Running total of spending: ${formatWholeMoney(latest.current ?? 0)} by ${formatShortDate(latest.date)}`;
+  const total = `Running total of spending: ${formatWholeBalance(latest.current ?? 0)} by ${formatShortDate(latest.date)}`;
   return latest.previous == null
     ? total
-    : `${total}, against ${formatWholeMoney(latest.previous)} at the same point in the period before`;
+    : `${total}, against ${formatWholeBalance(latest.previous)} at the same point in the period before`;
 }
 
 /** Running total of spending, over the same stretch of the period before. */
@@ -132,7 +139,7 @@ export function SpendingChart({
           <YAxis
             width={44}
             ticks={moneyTicks}
-            domain={[0, moneyTicks[moneyTicks.length - 1]]}
+            domain={[moneyTicks[0], moneyTicks[moneyTicks.length - 1]]}
             interval={0}
             tickFormatter={formatAxisMoney}
             tick={{ ...AXIS_TICK, textAnchor: "start", dx: -36 }}
@@ -192,7 +199,7 @@ function ChartTooltip({ point }: { point?: SpendingChartPoint }) {
         <p>
           Spent so far{" "}
           <span className="font-medium text-ink">
-            {formatMoney(point.current)}
+            {formatBalance(point.current)}
           </span>
         </p>
       )}
@@ -200,7 +207,7 @@ function ChartTooltip({ point }: { point?: SpendingChartPoint }) {
         <p>
           Period before{" "}
           <span className="font-medium text-ink">
-            {formatMoney(point.previous)}
+            {formatBalance(point.previous)}
           </span>
         </p>
       )}

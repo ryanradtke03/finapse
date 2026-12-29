@@ -11,6 +11,7 @@ import { todayISO } from "./dateRanges";
 import {
   formatMoney,
   formatMonth,
+  formatWholeBalance,
   formatWholeMoney,
   parseCalendarDate,
 } from "./format";
@@ -83,7 +84,9 @@ export function getUnbudgeted(
   byCategory: CategorySpending,
 ): CategorySpending {
   const uncovered = byCategory.filter(
-    ({ category }) =>
+    ({ category, total }) =>
+      // Below zero after a refund: nothing to budget for.
+      total > 0 &&
       !NON_SPENDING_CATEGORIES.some((value) => value === category) &&
       !budgets.some((b) => isWithin(category, b.category)),
   );
@@ -127,7 +130,7 @@ export function describeMonth(
   today = todayISO(),
 ): { title: string; description: string } {
   const phase = getMonthPhase(month, today);
-  const amounts = `${formatWholeMoney(spent)} of ${formatWholeMoney(limit)}`;
+  const amounts = `${formatWholeBalance(spent)} of ${formatWholeMoney(limit)}`;
 
   const underTitle = phase === "past" ? "Left over" : "Left to spend";
   const title = spent > limit ? "Over budget" : underTitle;
@@ -148,7 +151,7 @@ export function describeCategorySpending(
   month: Month,
   today = todayISO(),
 ): string {
-  const spending = `${formatWholeMoney(spent)} on ${getCategoryLabel(category)}`;
+  const spending = `${formatWholeBalance(spent)} on ${getCategoryLabel(category)}`;
 
   if (getMonthPhase(month, today) === "past") {
     return `You spent ${spending} in ${formatMonth(month.startDate)}.`;

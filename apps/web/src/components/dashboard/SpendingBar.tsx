@@ -1,8 +1,9 @@
-import { formatWholeMoney } from "../../lib/format";
+import { formatWholeBalance } from "../../lib/format";
 import { ProgressBar } from "../ui/ProgressBar";
 
 interface SpendingBarProps {
   label: string;
+  /** Below zero when refunds outweigh what was spent. */
   amount: number;
   /** Amount that fills the whole bar. */
   max: number;
@@ -16,7 +17,7 @@ export function SpendingBar({ label, amount, max, color }: SpendingBarProps) {
     <span className="flex flex-col gap-2.5 text-[15px]">
       <span className="flex justify-between gap-3">
         <span className="min-w-0 truncate">{label}</span>
-        <span className="font-medium">{formatWholeMoney(amount)}</span>
+        <span className="font-medium">{formatWholeBalance(amount)}</span>
       </span>
       <ProgressBar value={amount} max={max} color={color} />
     </span>
