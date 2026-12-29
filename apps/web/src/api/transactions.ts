@@ -1,4 +1,4 @@
-import type { Transaction } from "@finapse/types";
+import type { SpendingTrends, Transaction } from "@finapse/types";
 import { request } from "./client";
 
 export interface SummaryFilters {
@@ -34,6 +34,12 @@ export interface TransactionSummary {
   totalIncome: number;
 }
 
+export interface TrendFilters {
+  /** The user's own date, YYYY-MM-DD. */
+  today: string;
+  accountId?: string[];
+}
+
 export interface TransactionPatch {
   // `category` maps to the server-side userCategory override; null clears it.
   category?: string | null;
@@ -55,7 +61,7 @@ export interface CreateTransactionInput {
   tags?: string[];
 }
 
-function toQuery(filters: TransactionFilters): string {
+function toQuery(filters: TransactionFilters | TrendFilters): string {
   const params = new URLSearchParams();
   for (const [key, value] of Object.entries(filters)) {
     if (value === undefined || value === "") continue;
@@ -79,6 +85,13 @@ export const getTransactionSummary = async (filters: SummaryFilters = {}) => {
     `/transaction/summary?${toQuery(filters)}`,
   );
   return data.summary;
+};
+
+export const getSpendingTrends = async (filters: TrendFilters) => {
+  const data = await request<{ trends: SpendingTrends }>(
+    `/transaction/trends?${toQuery(filters)}`,
+  );
+  return data.trends;
 };
 
 export const getTransaction = async (id: string) => {

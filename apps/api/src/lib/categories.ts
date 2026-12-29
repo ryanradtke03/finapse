@@ -140,6 +140,14 @@ export function isWithin(category: string, parent: string): boolean {
   return !CUSTOM_PATTERN.test(parent) && category.startsWith(`${parent}_`);
 }
 
+/** "HOUSING_RENT" gives "HOUSING". Custom categories stand on their own. */
+export function getMainCategory(category: string): string {
+  // Main categories are listed ahead of their subcategories.
+  return (
+    Object.keys(CATEGORIES).find((main) => isWithin(category, main)) ?? category
+  );
+}
+
 /**
  * The query form of resolveCategory: transactions in any of `categories`,
  * including their subcategories.

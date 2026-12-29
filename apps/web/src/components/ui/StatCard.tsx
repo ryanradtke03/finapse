@@ -1,7 +1,12 @@
+import type { Trend } from "../../lib/spending";
+import { ChangeChevron } from "./ChangeChevron";
+
 interface StatCardProps {
   label: string;
   value: string;
   note?: string;
+  /** Shown instead of a note, with a chevron. */
+  trend?: Trend;
   tone?: "default" | "positive";
 }
 
@@ -10,6 +15,7 @@ export function StatCard({
   label,
   value,
   note,
+  trend,
   tone = "default",
 }: StatCardProps) {
   return (
@@ -22,6 +28,12 @@ export function StatCard({
       >
         {value}
       </dd>
+      {trend && (
+        <dd className="flex items-start gap-1 text-[13px] leading-snug text-muted">
+          {trend.change && <ChangeChevron change={trend.change} />}
+          {trend.text}
+        </dd>
+      )}
       {note && <dd className="text-[13px] leading-snug text-muted">{note}</dd>}
     </div>
   );

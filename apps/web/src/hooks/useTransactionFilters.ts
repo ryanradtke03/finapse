@@ -21,6 +21,17 @@ export type TransactionFilterUpdates = {
   [K in keyof TransactionFilterValues]?: TransactionFilterValues[K] | null;
 };
 
+/** The Transactions page with these filters applied. */
+export function getTransactionsHref(filters: TransactionFilterValues): string {
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(filters)) {
+    for (const item of [value].flat()) {
+      if (item) params.append(key, item);
+    }
+  }
+  return `/transactions?${params}`;
+}
+
 const SINGLE_KEYS = [
   "search",
   "startDate",

@@ -5,6 +5,7 @@ import {
   createTransaction,
   deleteTransaction,
   getDistinctCategories,
+  getSpendingTrends,
   getTransactionById,
   getTransactionsList,
   getTransactionSummary,
@@ -218,6 +219,35 @@ export async function getTransactionSummaryHandler(
     const summary = await getTransactionSummary(params);
 
     return res.status(200).json({ summary });
+  } catch (err) {
+    return next(err);
+  }
+}
+
+const trendsSchema = z.object({ today: z.iso.date() });
+
+export async function getSpendingTrendsHandler(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) {
+  try {
+    const parsed = trendsSchema.safeParse(req.query);
+    if (!parsed.success) {
+      return next(
+        Object.assign(new Error("today must be a date, as YYYY-MM-DD"), {
+          status: 400,
+        }),
+      );
+    }
+
+    const trends = await getSpendingTrends({
+      userId: req.user!.id,
+      today: parsed.data.today,
+      accountId: parseArrayParam(req.query.accountId),
+    });
+
+    return res.status(200).json({ trends });
   } catch (err) {
     return next(err);
   }

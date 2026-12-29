@@ -1,5 +1,5 @@
 import { formatWholeBalance, formatWholeMoney } from "../../lib/format";
-import { formatTrend, type SpendingReport } from "../../lib/spending";
+import { getTrend, type SpendingReport } from "../../lib/spending";
 import { Skeleton } from "../ui/PageState";
 import { StatCard } from "../ui/StatCard";
 
@@ -28,18 +28,18 @@ export function StatGrid({ report }: { report?: SpendingReport }) {
       <StatCard
         label="Spending"
         value={formatWholeBalance(spent)}
-        note={before && formatTrend(spent, before.spent)}
+        trend={before && getTrend(spent, before.spent, "lower")}
       />
       <StatCard
         label="Income"
         value={formatWholeMoney(income)}
-        note={before && formatTrend(income, before.income)}
+        trend={before && getTrend(income, before.income, "higher")}
         tone="positive"
       />
       <StatCard
         label="Kept"
         value={formatWholeBalance(kept)}
-        note={before && formatTrend(kept, before.kept)}
+        trend={before && getTrend(kept, before.kept, "higher")}
       />
       <StatCard
         label="Average a day"

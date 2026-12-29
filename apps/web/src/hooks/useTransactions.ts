@@ -7,6 +7,7 @@ import {
 import {
   createTransaction,
   deleteTransaction,
+  getSpendingTrends,
   getTransaction,
   getTransactionCategories,
   getTransactions,
@@ -16,6 +17,7 @@ import {
   type SummaryFilters,
   type TransactionFilters,
   type TransactionPatch,
+  type TrendFilters,
 } from "../api/transactions";
 
 export function useTransactions(filters: TransactionFilters = {}) {
@@ -31,6 +33,13 @@ export function useTransactionSummary(filters: SummaryFilters = {}) {
     queryKey: ["transaction-summary", filters],
     queryFn: () => getTransactionSummary(filters),
     placeholderData: (prev) => prev,
+  });
+}
+
+export function useSpendingTrends(filters: TrendFilters) {
+  return useQuery({
+    queryKey: ["spending-trends", filters],
+    queryFn: () => getSpendingTrends(filters),
   });
 }
 
@@ -66,7 +75,8 @@ export function useTransactionCategories() {
 }
 
 // Shared invalidation after any transaction write: refresh the list, the
-// selected row, the category filter set, and Dashboard/Budgets summaries.
+// selected row, the category filter set, and Dashboard/Budgets summaries
+// and trends.
 // Exported so the Accounts backfill (which rewrites transaction rows) can
 // refresh these views too.
 export function invalidateTransactionQueries(
@@ -76,6 +86,7 @@ export function invalidateTransactionQueries(
   queryClient.invalidateQueries({ queryKey: ["transactions"] });
   queryClient.invalidateQueries({ queryKey: ["transaction-categories"] });
   queryClient.invalidateQueries({ queryKey: ["transaction-summary"] });
+  queryClient.invalidateQueries({ queryKey: ["spending-trends"] });
   if (id) queryClient.invalidateQueries({ queryKey: ["transaction", id] });
 }
 

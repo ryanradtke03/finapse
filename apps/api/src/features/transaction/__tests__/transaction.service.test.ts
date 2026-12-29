@@ -2,8 +2,8 @@ import { describe, it, expect } from "vitest";
 import {
   buildMerchantBackfillWhere,
   deriveMerchantKey,
-  summarize,
 } from "../transaction.service";
+import { summarize } from "../summary";
 
 describe("deriveMerchantKey", () => {
   it("prefers the Plaid merchant entity id", () => {
