@@ -135,8 +135,97 @@ all five attempts, the job ends as `FAILED`. I worked that out from the code and
 
 - Two normal syncs of the same new bank sometimes differed. In two cases the second had 28 more rows, because
   Plaid was still sending older transactions. In another, both had 42 rows, but 26 of them were new or
-  changed, and I hadn't logged enough to say why. In a fourth, I only logged that they differed. The checks now wait until two syncs in a row match.
+  changed, and I hadn't logged enough to say why. In a fourth, I only logged that they
+  differed. The checks now wait until two syncs in a row match.
 - One E run was thrown away, because I started a second one on the same database by mistake.
 - A database test failed once in GitHub Actions. Postgres rounds `run_after` to the nearest millisecond, so about
   half of new jobs were due up to half a millisecond in the future, and an immediate claim could miss one. In
   practice that only meant a two-second wait for the worker's next look. New jobs are now rounded down, with a test.
+
+## How the checks were run
+
+The scripts add their delays and stubs to the compiled worker from outside, with `node -r hooks.js`, so the
+app's code never held any. They aren't in this repository, because their paths only fit the cloud container
+they ran in. Each check started like this, with `NAME` saying which delay to add:
+
+```bash
+npm run build:api
+cd apps/api
+FAULT=NAME npx dotenv -e .env.faults -- node -r hooks.js dist/worker.faults.js
+```
+
+| Check | What was done to the worker |
+|---|---|
+| A | `FAULT=claimed`, `downloading` or `saved`, then `kill -9 <pid of node>`. For the save, no delay, but `SELECT 1 FROM plaid_items WHERE id = '...' FOR NO KEY UPDATE` held open in a second session |
+| B | `FAULT=stub`, with 200 fake banks, and one or two workers |
+| C, D | No `FAULT`. The worker's Plaid address pointed at a local server that answers 500 |
+| E | `FAULT=downloaded` or `downloading`, or the row lock from A, then `kill -STOP <pid>` and later `kill -CONT <pid>` |
+
+## Every example in the spec
+
+"Permanent test" means it runs on every pull request: `unit` files with `npm run test`, `db` files with
+`npm run test:db`. "One-off" means it was checked by a script against the compiled worker or the running API,
+and nothing will catch it if it breaks later. All of these passed. The one-off checks from tasks 1 to 4 were run
+again on December 30, 2026, after the last code change.
+
+| Example | Permanent test | One-off check |
+|---|---|---|
+| G1.1 | `plaid.sync.db` | API and Sandbox: 200, one bank, 4 accounts, 1 waiting job |
+| G1.2 | `plaid.sync.db` | API and Sandbox: 500, nothing saved |
+| G1.3 | `plaid.sync.db` | API: 500 |
+| G1.4 | None | Worker started after the job was saved: `DONE` |
+| G1.5 | None | API killed, worker running: `DONE` |
+| G2.1 | `plaid.jobs.db`, with 5 jobs and 8 claims at once | Check B: 200 jobs, each ran once |
+| G2.2 | `plaid.jobs.db` | Check E: 0 job rows changed |
+| G2.3 | `plaid.jobs.db` | None |
+| G3.1 | None | Check A: 20 of 20 match |
+| G3.2 | None | Check E: match, no duplicates. See the known limit in the spec |
+| G3.3 | `plaid.sync.db` | None |
+| G4.1 | `plaid.jobs.db` for the takeover | Check A: 20 of 20 `DONE` |
+| G4.2 | `plaid.jobs.db` | Worker killed during attempt 5: `FAILED`, "Worker stopped responding" |
+| G4.3 | None | Check D: 20 good jobs in 0.5 seconds |
+| G4.4 | None | Postgres stopped and started: same process, next job `DONE` |
+| G4.5 | `plaid.worker` unit test, for taking no new job | SIGTERM and SIGINT mid-sync: `DONE`, exit code 0 |
+| G5.1 | None | Check C1: 5 of 5 `DONE` |
+| G5.2 | `plaid.worker` unit test, for the wait ranges and giving up | Check C2: 5 of 5 `FAILED` after 5 attempts |
+| G5.3 | `plaid.syncErrors` and `plaid.service` unit tests | `FAILED` after 1 attempt, bank marked `NEEDS_REAUTH` |
+| G5.4 | `plaid.worker` unit test | `FAILED` after 1 attempt |
+| G5.5 | `plaid.syncErrors` and `errors` unit tests | No secret or token in any job row or in 24 KB of worker logs |
+| G5.6 | `plaid.worker` unit test | Sandbox, in task 2: first sync empty, `DONE` with 42 transactions on the next try. Sandbox didn't return an empty sync when this was run again |
+| G5.7 | `plaid.jobs.db` | One job waiting, due in 300 seconds |
+| G6.1 | `plaid.jobs.db` | API: ten webhooks, ten 200s, 1 waiting job |
+| G6.2 | `plaid.jobs.db`, for the second job waiting its turn | Both `DONE`, one after the other |
+| G6.3 | `plaid.jobs.db` and `plaid.worker` unit test | First `FAILED` with the note, second `DONE` |
+| G7.1 | `plaid.jobs.db` | `npm run jobs` printed the right counts and reasons |
+
+Every example is covered, but G1.4, G1.5, G3.1, G3.2, G4.3, G4.4 and G5.1 have no permanent test. They need real
+processes to be started, killed or left waiting.
+
+## Why each rule holds
+
+All of these are in `apps/api/src/features/plaid/` unless a path is given.
+
+- **G1, a request is never lost.** For a new bank, `exchangePublicToken` in `plaid.service.ts` saves the bank, its
+  accounts and its job in one transaction, so they all exist or none do. For a webhook, `plaidWebhookHandler` in
+  `plaid.controller.ts` waits for `enqueueSync` before it answers 200. If saving fails, it answers 500 and Plaid
+  sends the webhook again. After that the job is a row in Postgres, so it doesn't matter which process dies.
+- **G2, one worker per job.** `claimSyncJob` in `plaid.jobs.ts` finds and takes a job in a single `UPDATE`, and
+  `FOR UPDATE SKIP LOCKED` makes a second worker pass over a row that is being taken. `NOT EXISTS` keeps a bank's
+  next job waiting while one runs. A worker that lost its job can still think it has it, so every later change also
+  checks `heldBy`, which matches the worker's own ID. Removing any of these three makes a test fail.
+- **G3, running again gives the same transactions.** `syncTransactions` saves the transactions and the new cursor in
+  one transaction. A crash before the commit leaves neither, so the next run starts from the old cursor. A crash
+  after it leaves both, so the next run only asks for what is new. Rows are matched on Plaid's unique transaction
+  ID, so saving one twice updates it, and the update leaves out the user's category, notes and tags.
+- **G4, every job ends and none blocks the rest.** Each claim uses up one of five attempts, even if the worker then
+  crashes. `claimSyncJob` takes over a job that hasn't been renewed for 30 seconds, and `failAbandonedJobs` ends one
+  that was on its last attempt. A failed job waits by setting `run_after` in the future, so the worker moves on to
+  other banks. A Plaid call gives up after 10 seconds (`lib/plaidClient.ts`), and a query waits at most 30 seconds for
+  a lock (`db/lockLimits.ts`).
+- **G5, temporary errors retry and permanent ones stop.** `describeSyncError` in `plaid.syncErrors.ts` treats an error
+  as permanent only if it's a bad token or one of Finapse's own "not found", "disconnected" or "sign in again" errors.
+  It checks for a Plaid error first, because Plaid also uses status 400. The saved reason is built from error codes and
+  Finapse's own messages, never from the raw error, which holds the secret and the token.
+- **G6, webhooks don't pile up.** The unique index `one_waiting_job_per_bank` allows one waiting job per bank, so
+  `enqueueSync` adds nothing when one is there. The index leaves out running jobs, so a webhook that arrives during a
+  sync still gets a job of its own. That matters because the running sync may already have read past the new data.

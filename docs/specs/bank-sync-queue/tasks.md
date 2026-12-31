@@ -105,9 +105,9 @@ In C1 and C2, every `run_after` must also be inside its range, counted from when
 
 ## 7. Hand back
 
-- [ ] A pull request marked "don't merge", with `npm run lint`, `npm run typecheck` and `npm run test` passing.
-- [ ] `docs/bank-sync-fault-checks.md`. For each check, give the prediction, the commands, the raw numbers, and pass or fail. Include the runs that surprised you.
-- [ ] A table with one row for every example in the spec, G1.1 to G7.1. Each row names the test or check that covers it and its result. Mark any that nothing covers.
-- [ ] A short argument for each rule, G1 to G6, that points to the code.
-- [ ] Any known limits you found beyond the ones in the spec.
-- [ ] A walkthrough for Ryan. For each new file, say what it does, why it's built that way, and three questions an interviewer could ask about it. Leave the answers out.
+- [x] A pull request marked "don't merge", with `npm run lint`, `npm run typecheck` and `npm run test` passing.
+- [x] `docs/bank-sync-fault-checks.md`. For each check, give the prediction, the commands, the raw numbers, and pass or fail. Include the runs that surprised you.
+- [x] A table with one row for every example in the spec, G1.1 to G7.1. Each row names the test or check that covers it and its result. Mark any that nothing covers.
+- [x] A short argument for each rule, G1 to G6, that points to the code.
+- [x] Any known limits you found beyond the ones in the spec.
+- [x] A walkthrough for Ryan. For each new file, say what it does, why it's built that way, and three questions an interviewer could ask about it. Leave the answers out.

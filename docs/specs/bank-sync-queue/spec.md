@@ -111,6 +111,21 @@ A job gets five attempts. A crash uses one up.
 - **A failed connection can leave a connection behind at Plaid.** If Plaid accepts the login but the next step fails, Finapse saves nothing and the user has to connect again.
 - **Very slow banks can still miss older transactions.** If Plaid needs more than 5 minutes to prepare them, they arrive with the next webhook or "Sync now".
 
+These were found while building:
+
+- **A worker that wakes up can save older data over newer data.** If the bank's data changed at Plaid after worker A
+  downloaded it, and A froze before saving, then A's late save puts back the older version and the older cursor. The
+  bank's next sync should fetch the changes again from that cursor. This was worked out from the code, not tested, so
+  G3.2 only holds as written when the data didn't change during the freeze.
+- **A worker can stop after a long freeze inside the save.** If it was frozen for more than a minute, it may exit when it
+  wakes. Its job is safe, but something has to start the worker again.
+- **A lock held through all five attempts fails the job.** This could happen if the API froze while saving the same bank.
+- **A valid but wrong `ENCRYPTION_KEY` looks like a bad token.** Every job would fail for good. The worker can only check
+  that the key has the right form.
+- **Every Plaid call gives up after 10 seconds,** including the API's own. If removing a bank takes longer than that, it's
+  gone from Finapse but can stay connected at Plaid.
+- **Nothing deletes finished jobs.** The table gains a row for every sync.
+
 ## Questions for Ryan
 
 Each one has a default, so building can go ahead. Change this file if you pick something else.
