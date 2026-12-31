@@ -38,7 +38,7 @@ The controller layer parses/validates input (Zod) and shapes responses; services
 ## Plaid Sync Flow
 
 1. Frontend opens Plaid Link and obtains a `public_token`.
-2. Backend exchanges it for an `access_token`, encrypts it, and stores a `PlaidItem`.
+2. Backend exchanges it for an `access_token`, encrypts it, and saves the `PlaidItem`, its accounts and a first `SyncJob` in one transaction.
 3. Sync (manual or via the signed webhook) pulls accounts and transactions and upserts `Account` / `Transaction` rows.
 4. After each sync, the user's merchant category rules are applied to newly synced rows.
 

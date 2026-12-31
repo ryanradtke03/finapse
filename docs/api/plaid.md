@@ -37,8 +37,9 @@ curl -X POST http://localhost:3001/api/v1/plaid/create-link-token \
 
 ## `POST /plaid/exchange-token`
 
-Exchange the public token from Link for an access token, persist the item, and
-kick off the initial transaction sync in the background.
+Exchange the public token from Link for an access token, then save the item, its
+accounts and its first sync job together. If any of them can't be saved, none are.
+A separate worker runs the job.
 
 If one of the picked accounts is already linked (same bank, account name and
 mask), the token is **not** exchanged. The existing item is synced instead, which

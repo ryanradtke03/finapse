@@ -16,6 +16,7 @@ const { prisma, plaidClient } = vi.hoisted(() => ({
     },
     merchantCategoryRule: { findMany: vi.fn() },
     $transaction: vi.fn(),
+    $executeRaw: vi.fn(),
   },
   plaidClient: {
     itemPublicTokenExchange: vi.fn(),
@@ -95,6 +96,41 @@ beforeEach(() => {
 });
 
 describe("exchangePublicToken", () => {
+  it("saves a new bank, its accounts and one sync job in one transaction", async () => {
+    // A separate client, so a write outside the transaction isn't counted.
+    const tx = {
+      plaidItem: { create: vi.fn().mockResolvedValue({ id: "item-2" }) },
+      account: { createMany: vi.fn() },
+      $executeRaw: vi.fn(),
+    };
+    prisma.$transaction.mockImplementation((save) => save(tx));
+
+    await link([savings]);
+
+    expect(tx.plaidItem.create).toHaveBeenCalledOnce();
+    expect(tx.account.createMany).toHaveBeenCalledOnce();
+    expect(tx.$executeRaw).toHaveBeenCalledOnce();
+    expect(tx.$executeRaw.mock.calls[0]).toContain("item-2");
+    expect(prisma.plaidItem.create).not.toHaveBeenCalled();
+    expect(prisma.$executeRaw).not.toHaveBeenCalled();
+  });
+
+  it("leaves the first sync of a new bank to its job", async () => {
+    await link([savings]);
+
+    expect(plaidClient.transactionsSync).not.toHaveBeenCalled();
+  });
+
+  it("saves nothing when Plaid doesn't return the accounts", async () => {
+    const outage = new Error("Plaid is down");
+    plaidClient.accountsGet.mockRejectedValue(outage);
+    vi.spyOn(console, "error").mockImplementation(() => {});
+
+    await expect(link([savings])).rejects.toBe(outage);
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+    expect(prisma.plaidItem.create).not.toHaveBeenCalled();
+  });
+
   it("links a second login at the same bank as its own item", async () => {
     const result = await link([savings]);
 

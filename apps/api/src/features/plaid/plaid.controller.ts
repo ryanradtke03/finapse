@@ -1,5 +1,4 @@
 import type { NextFunction, Request, Response } from "express";
-import { toLoggableError } from "../../lib/errors";
 import { enqueueSync } from "./plaid.jobs";
 import {
   createLinkToken,
@@ -49,19 +48,11 @@ export async function exchangePublicTokenHandler(
       );
     }
 
-    const { item, alreadyLinked } = await exchangePublicToken({
+    await exchangePublicToken({
       userId,
       public_token,
       institution,
     });
-
-    // Kick off initial sync in background — don't await. A bank that was
-    // already linked has just been synced.
-    if (!alreadyLinked) {
-      syncTransactions(userId, item.id).catch((err) =>
-        console.error("[sync] initial sync failed:", toLoggableError(err)),
-      );
-    }
 
     return res.json({ success: true });
   } catch (err) {

@@ -25,7 +25,7 @@ Ryan's branch is `bank-sync-queue`. It was not on GitHub when this was written, 
 
 ## 0. Set up
 
-- [ ] **Ryan:** commit the webhook change and push the branch.
+- [x] **Ryan:** commit the webhook change and push the branch.
 
 ```
 git add apps/api/src/features/plaid/plaid.controller.ts
@@ -33,19 +33,19 @@ git commit -m "Save a job when a webhook arrives"
 git push -u origin bank-sync-queue
 ```
 
-- [ ] Copy `spec.md`, `design.md` and `tasks.md` to `docs/specs/bank-sync-queue/` on that branch.
-- [ ] Copy `apps/api/.env.demo` to `apps/api/.env.faults`. Keep `PLAID_ENV=sandbox`, and point `DATABASE_URL` at a new database called `finapse_faults`. Check that every variable the API uses is set there, because a missing one comes from the real `.env`. Git already ignores this file.
-- [ ] Run every command for this work through that file, for example `dotenv -e .env.faults -- prisma migrate deploy` from `apps/api`. Then run `npm run prisma:generate`, because a migration doesn't do that in Prisma 7.
-- [ ] Add a guard that stops the program unless `PLAID_ENV` is `sandbox` and the database is named `finapse_faults`. Every fault check script, every real-database test and the script that starts the worker for checks must use it. In CI, the test database must have that name too.
-- [ ] Read the `SyncJob` model and find out what happens to a job when its bank is removed, including mid-sync. Write the answer in the pull request.
+- [x] Copy `spec.md`, `design.md` and `tasks.md` to `docs/specs/bank-sync-queue/` on that branch.
+- [x] Copy `apps/api/.env.demo` to `apps/api/.env.faults`. Keep `PLAID_ENV=sandbox`, and point `DATABASE_URL` at a new database called `finapse_faults`. Check that every variable the API uses is set there, because a missing one comes from the real `.env`. Git already ignores this file.
+- [x] Run every command for this work through that file, for example `dotenv -e .env.faults -- prisma migrate deploy` from `apps/api`. Then run `npm run prisma:generate`, because a migration doesn't do that in Prisma 7.
+- [x] Add a guard that stops the program unless `PLAID_ENV` is `sandbox` and the database is named `finapse_faults`. Every fault check script, every real-database test and the script that starts the worker for checks must use it. In CI, the test database must have that name too.
+- [x] Read the `SyncJob` model and find out what happens to a job when its bank is removed, including mid-sync. Write the answer in the pull request.
 
 If Prisma asks to reset any database other than `finapse_faults`, stop and ask Ryan.
 
 ## 1. Save a new bank and its first job together
 
-- [ ] In `exchangePublicToken` (`plaid.service.ts`), make both Plaid calls first. Then save the bank, its accounts and one `syncJob` in a single `prisma.$transaction`.
-- [ ] Remove the background `syncTransactions` call from `exchangePublicTokenHandler`.
-- [ ] Update the existing tests, which mock Prisma.
+- [x] In `exchangePublicToken` (`plaid.service.ts`), make both Plaid calls first. Then save the bank, its accounts and one `syncJob` in a single `prisma.$transaction`.
+- [x] Remove the background `syncTransactions` call from `exchangePublicTokenHandler`.
+- [x] Update the existing tests, which mock Prisma.
 
 Done when G1.1, G1.2, G1.3 and G6.1 pass. For webhook tests, mock `verifyPlaidWebhook` in the test. Don't weaken the signature check in the code.
 
