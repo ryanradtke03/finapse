@@ -21,6 +21,10 @@ export type SyncJobClaim = {
 // Plaid sends a new bank's older transactions some time after its recent ones.
 const FOLLOW_UP_SECONDS = 5 * 60;
 
+// run_after holds whole milliseconds. Postgres would round now() to the nearest
+// one, so a new job could be due slightly in the future.
+const DUE_NOW = Prisma.sql`date_trunc('milliseconds', now())`;
+
 // Saves a waiting sync job for a bank. If one is already waiting, there is no
 // need for another, but a follow-up set for later is brought forward to now. A
 // job waiting to retry keeps its delay. Pass a transaction's client to save the
@@ -30,10 +34,10 @@ export async function enqueueSync(
   client: Prisma.TransactionClient = prisma,
 ): Promise<void> {
   await client.$executeRaw`
-    INSERT INTO sync_jobs (id, plaid_item_id, updated_at)
-    VALUES (${randomUUID()}, ${plaidItemId}, now())
+    INSERT INTO sync_jobs (id, plaid_item_id, run_after, updated_at)
+    VALUES (${randomUUID()}, ${plaidItemId}, ${DUE_NOW}, now())
     ON CONFLICT (plaid_item_id) WHERE status = 'WAITING'
-    DO UPDATE SET run_after = now(), updated_at = now()
+    DO UPDATE SET run_after = ${DUE_NOW}, updated_at = now()
     WHERE sync_jobs.attempts = 0 AND sync_jobs.run_after > now()
   `;
 }

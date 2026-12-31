@@ -121,6 +121,22 @@ describe("enqueueSync", () => {
     ]);
   });
 
+  it("saves a job that is due at once", async () => {
+    // now() stays the same within a transaction. Repeated, because a rounding
+    // mistake would only show about half the time.
+    for (let i = 0; i < 20; i++) {
+      const bank = await createBank();
+      const [job] = await prisma.$transaction(async (tx) => {
+        await enqueueSync(bank.id, tx);
+        return tx.$queryRaw<{ due: boolean }[]>`
+          SELECT run_after <= now() AS due FROM sync_jobs
+          WHERE plaid_item_id = ${bank.id}
+        `;
+      });
+      expect(job.due).toBe(true);
+    }
+  });
+
   it("doesn't cut short the wait before a retry", async () => {
     const { bank, job } = await claimNewJob("worker-a");
     await retrySyncJobLater(job.id, "worker-a", 60, "Plaid is down");
