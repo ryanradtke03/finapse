@@ -75,9 +75,9 @@ Done when G4.5 passes.
 ## 5. Tests and a way to see jobs
 
 - [x] Unit tests for both functions from task 3, with a case for every row of the error table.
-- [ ] Tests against a real Postgres for the claim query and the ownership check (G2.2, G2.3) and for repeat syncs keeping the user's edits (G3.3). Put them behind their own command, so `npm run test` still works without a database. Run them in CI with a Postgres service, unless Ryan answered question 2 in the spec differently.
-- [ ] Break the claim query on purpose by removing `NOT EXISTS`, and confirm that a test fails. Do the same with `locked_by` in the ownership check. Then put both back.
-- [ ] One command that shows the queue (G7.1).
+- [x] Tests against a real Postgres for the claim query and the ownership check (G2.2, G2.3) and for repeat syncs keeping the user's edits (G3.3). Put them behind their own command, so `npm run test` still works without a database. Run them in CI with a Postgres service, unless Ryan answered question 2 in the spec differently.
+- [x] Break the claim query on purpose by removing `NOT EXISTS`, and confirm that a test fails. Do the same with `locked_by` in the ownership check. Then put both back.
+- [x] One command that shows the queue (G7.1).
 
 ## 6. Fault checks
 

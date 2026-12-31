@@ -46,6 +46,21 @@ exported specifically so they're testable without a live database — `vitest.co
 a dummy `DATABASE_URL` only so importing `transaction.service.ts` doesn't throw at
 `src/db/prisma.ts`'s module-load-time env check; no real connection is ever made.
 
+## Database tests (apps/api)
+
+Files ending in `.db.test.ts` run against a real Postgres, because what they check happens in
+the database. `npm run test` skips them.
+
+- `src/features/plaid/__tests__/plaid.jobs.db.test.ts` — covers the job queue's queries:
+  claiming a job, one running job per bank, and a worker that lost its job changing nothing.
+- `src/features/plaid/__tests__/plaid.sync.db.test.ts` — covers connecting a bank and webhooks
+  saving a job, and a repeated sync keeping the user's edits. Plaid is mocked.
+
+Run them from the repo root with `npm run test:db`. This needs `apps/api/.env.faults` (copy
+`.env.faults.example`) and a migrated `finapse_faults` database. They empty the queue, so they
+refuse to run on any other database, and no worker should be running on that one at the time. CI
+runs them with its own Postgres.
+
 ## Unit tests (apps/web)
 
 Vitest covers pure helpers in `src/lib/`, such as `getTrend`, which decides the direction and

@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { Prisma } from "@prisma/client";
+import { Prisma, type SyncJobStatus } from "@prisma/client";
 import { prisma } from "../../db/prisma";
 
 // Bank syncs waiting to be run by the worker (see docs/specs/bank-sync-queue).
@@ -212,4 +212,35 @@ function isUniqueViolation(err: unknown): boolean {
 export function getRetryDelaySeconds(attempts: number): number {
   const longest = 30 * 2 ** (attempts - 1);
   return longest * (0.5 + Math.random() * 0.5);
+}
+
+/** What is in the queue, and why each failed job failed, newest first. */
+export async function getQueueSummary() {
+  const groups = await prisma.syncJob.groupBy({
+    by: ["status"],
+    _count: true,
+  });
+  const count = (status: SyncJobStatus) =>
+    groups.find((group) => group.status === status)?._count ?? 0;
+
+  const failed = await prisma.syncJob.findMany({
+    where: { status: "FAILED" },
+    orderBy: { updatedAt: "desc" },
+    include: { plaidItem: { select: { institutionName: true } } },
+  });
+
+  return {
+    counts: {
+      WAITING: count("WAITING"),
+      RUNNING: count("RUNNING"),
+      DONE: count("DONE"),
+      FAILED: count("FAILED"),
+    },
+    failed: failed.map((job) => ({
+      bank: job.plaidItem.institutionName ?? "Unknown bank",
+      failedAt: job.updatedAt,
+      attempts: job.attempts,
+      reason: job.lastError ?? "No reason saved",
+    })),
+  };
 }

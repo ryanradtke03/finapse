@@ -52,6 +52,8 @@ runs.
 | `npm run build:demo` | Build the web with demo flags baked in |
 | `npm run db:up` / `db:down` | Start / stop the Postgres container |
 | `npm run db:reset` | Tear down the Postgres volume (wipes **all** local DBs) |
+| `npm run jobs` | Show the bank sync queue: how many jobs are waiting, running, done and failed, and why each failed |
+| `npm run test:db` | Tests that need a real Postgres (see [testing.md](testing.md)) |
 | `npm run lint` / `format` / `typecheck` / `test` | Across all workspaces |
 
 Individual parts are also available: `dev:api`, `dev:worker`, `dev:web`,

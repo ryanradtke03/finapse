@@ -9,6 +9,22 @@ jobs:
   build:
     runs-on: ubuntu-latest
 
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: finapse
+          POSTGRES_PASSWORD: finapse_password
+          # The tests refuse to run against a database with any other name.
+          POSTGRES_DB: finapse_faults
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U finapse -d finapse_faults"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -34,3 +50,11 @@ jobs:
 
       - name: Run tests
         run: npm run test
+
+      - name: Run database tests
+        env:
+          DATABASE_URL: postgresql://finapse:finapse_password@localhost:5432/finapse_faults?schema=public
+          PLAID_ENV: sandbox
+        run: |
+          npm run db:deploy --workspace=apps/api
+          npm run test:db
