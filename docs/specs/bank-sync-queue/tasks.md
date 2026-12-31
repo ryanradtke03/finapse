@@ -120,6 +120,6 @@ Added December 30, 2026. A separate worker on Render costs $7 a month, so Ryan c
 - [x] Start it in `index.ts` when `RUN_WORKER_IN_API` is `true`. It's off when the setting is missing.
 - [x] When the API is told to stop, finish the current job before closing the database connection.
 - [x] Document the setting in `.env.example` and `docs/DEMO_MODE.md`.
-- [ ] **Ryan:** add `RUN_WORKER_IN_API` = `true` to `finapse-api` in Render's dashboard, before merging.
+- [x] **Ryan:** add `RUN_WORKER_IN_API` = `true` to `finapse-api` in Render's dashboard, before merging.
 
 Done when, with the setting on, a new Sandbox bank syncs with only the API running, G4.5 passes for the API, and a job whose API was killed ends as `DONE` after a restart. With the setting off, the API must leave jobs waiting.
