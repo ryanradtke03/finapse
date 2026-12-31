@@ -43,7 +43,8 @@ saved. B used a stub for the sync. C and D used a local server that answers like
 | D. Bad job | **Pass.** The 20 good jobs didn't wait |
 | E. Pause | **Failed inside the save, then passed after a fix** |
 
-The numbers below are from the final code, after the fix for E. A and B were first run before the fix
+The numbers below were measured after the fix for E. One small change came later and wasn't fault-checked
+again: rounding a new job's `run_after` down (see [Other surprises](#other-surprises)). A and B were first run before the fix
 and passed then too, as did C and D.
 
 ### A. Kill points
@@ -136,3 +137,6 @@ all five attempts, the job ends as `FAILED`. I worked that out from the code and
   Plaid was still sending older transactions. In another, both had 42 rows, but 26 of them were new or
   changed, and I hadn't logged enough to say why. In a fourth, I only logged that they differed. The checks now wait until two syncs in a row match.
 - One E run was thrown away, because I started a second one on the same database by mistake.
+- A database test failed once in GitHub Actions. Postgres rounds `run_after` to the nearest millisecond, so about
+  half of new jobs were due up to half a millisecond in the future, and an immediate claim could miss one. In
+  practice that only meant a two-second wait for the worker's next look. New jobs are now rounded down, with a test.
