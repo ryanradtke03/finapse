@@ -24,6 +24,7 @@ Each sync is a row in Postgres. The API adds rows, and a separate worker process
 | `WAITING` | `RUNNING` | `run_after` has come, and the bank has no running job | Any worker |
 | `RUNNING` | `DONE` | The sync worked | The worker that holds it |
 | `RUNNING` | `WAITING` | Temporary error, attempts left | The worker that holds it |
+| `RUNNING` | `WAITING` | The sync worked but Plaid wasn't ready, attempts left, and no newer job is waiting | The worker that holds it |
 | `RUNNING` | `FAILED` | Temporary error, but a newer job is already waiting for this bank | The worker that holds it |
 | `RUNNING` | `FAILED` | Permanent error, or no attempts left | The worker that holds it |
 | `RUNNING` | `RUNNING` | `locked_until` has passed, attempts left | Another worker |
@@ -119,6 +120,8 @@ Always use `now()` in SQL for times, never the worker's own clock.
 **Tell Finapse errors from Plaid errors first.** Plaid's client throws Axios errors, which have `isAxiosError: true` and can carry a `status` of 400 too. Only an error that is not an Axios error may match a "Finapse error" row. For Plaid errors, use `getPlaidErrorCode` in `lib/errors.ts`, then the response status.
 
 **Decryption, your choice.** A decryption failure is a plain `Error` with no `status`, so it looks like "anything else". Tell them apart without changing `syncTransactions`, for example by calling `decrypt` in the worker before the sync. `decrypt` also throws when `ENCRYPTION_KEY` is missing or the wrong length. That's a setup mistake, not a bad token, and it would fail every job for good. Check the key when the worker starts and refuse to run without a valid one. Explain your choice in the pull request.
+
+**Plaid isn't ready yet (G5.6).** This isn't an error. Right after a bank is connected, Plaid can answer `NOT_READY` with no transactions and an empty cursor, and `syncTransactions` saves that cursor. So after a sync that worked, an empty `transaction_cursor` on the bank means Plaid wasn't ready. In Sandbox on December 30, the first call was empty and a call 5 seconds later returned 48 transactions. If attempts have run out or a newer job is waiting, the job ends as `DONE`.
 
 **What to save in `last_error`.** Save a short message, not the whole error. `toLoggableError` strips Plaid errors but returns every other error unchanged, and a Prisma error message can include query details.
 

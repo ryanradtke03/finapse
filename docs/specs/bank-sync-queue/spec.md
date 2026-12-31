@@ -78,6 +78,7 @@ A job gets five attempts. A crash uses one up.
 | G5.3 | The bank needs the user to sign in again | The job runs | It ends as `FAILED` after 1 attempt, and the bank is marked as needing a reconnect |
 | G5.4 | The stored access token can't be decrypted | The job runs | It ends as `FAILED` after 1 attempt |
 | G5.5 | A Plaid call fails | Someone reads the job's reason or the worker's logs | They can tell what went wrong, and neither holds the Plaid secret or the bank's access token |
+| G5.6 | Plaid hasn't prepared a new bank's transactions yet, so the first sync is empty | The job runs | It waits and tries again, with the same waits as a temporary error. It ends as `DONE` once Plaid is ready, or after 5 attempts |
 
 ### G6. Repeated webhooks don't pile up, and none is ignored
 
