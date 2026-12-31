@@ -1,5 +1,6 @@
 import type { NextFunction, Request, Response } from "express";
 import { toLoggableError } from "../../lib/errors";
+import { enqueueSync } from "./plaid.jobs";
 import {
   createLinkToken,
   deletePlaidAccount,
@@ -120,7 +121,7 @@ export async function updateWebhooksHandler(
 
 // Plaid calls this directly (no auth cookie), so trust is established by
 // verifying Plaid's signature over the raw body. On success we ack fast with
-// 200 and do any real work out of band; a bad signature is the only 401.
+// 200 and leave the sync itself to the worker; a bad signature is the only 401.
 export async function plaidWebhookHandler(
   req: Request,
   res: Response,
@@ -158,14 +159,9 @@ export async function plaidWebhookHandler(
     }
 
     if (action === "sync") {
-      // Plaid expects a prompt 200 and a full sync can be slow, so kick it off
-      // without blocking the response; log failures rather than surfacing them.
-      syncTransactions(item.userId, item.id).catch((err) =>
-        console.error("[webhook] sync failed", {
-          itemId: item.id,
-          err: String(err),
-        }),
-      );
+      // Save the request before answering, and let the worker run it. If saving
+      // fails, the error answers 500 and Plaid sends the webhook again.
+      await enqueueSync(item.id);
     } else if (action === "reauth") {
       await markItemNeedsReauth(item.id);
     }

@@ -18,7 +18,7 @@ Ryan's branch is `bank-sync-queue`. It was not on GitHub when this was written, 
 |---|---|
 | `SyncJob` model and migration `20261230044421_add_sync_jobs` | Committed |
 | `enqueueSync(plaidItemId)` in `features/plaid/plaid.jobs.ts` | Committed |
-| Webhook saves a job before it answers, in `plaid.controller.ts` | Written, not committed |
+| Webhook saves a job before it answers, in `plaid.controller.ts` | Committed |
 | Everything else | Not started |
 
 `apps/api/package.json` also has an uncommitted `@vitest/coverage-v8` line that isn't part of this work. Leave it out of the commits.

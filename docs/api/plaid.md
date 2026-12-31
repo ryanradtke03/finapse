@@ -120,7 +120,7 @@ Register the configured webhook URL on the caller's already-connected items
 
 Receiver for Plaid webhooks. **Not** cookie-authenticated — trust comes from
 verifying Plaid's `Plaid-Verification` ES256 JWT over the raw request body.
-Acknowledges fast and does any sync work out of band.
+Saves a sync job before answering, and a separate worker runs it.
 
 | Webhook                                                        | Action                     |
 | -------------------------------------------------------------- | -------------------------- |
@@ -139,6 +139,7 @@ Acknowledges fast and does any sync work out of band.
 | ------ | ----------------------- | --------------------------------------- |
 | `200`  | `{ "received": true }`  | Accepted (acted on or safely ignored)   |
 | `401`  | `{ "error": "Invalid webhook signature" }` | Signature/freshness/body-hash check failed |
+| `500`  | `{ "error": "Internal server error" }` | The job couldn't be saved, so Plaid sends the webhook again |
 
 ---
 
