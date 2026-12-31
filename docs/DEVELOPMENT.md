@@ -21,6 +21,7 @@ Each mode has its own env file; the scripts pick the right one for you.
 | --- | --- | --- |
 | `apps/api/.env` | Normal API dev | gitignored |
 | `apps/api/.env.demo` | Demo API config (separate `finapse_demo` DB) | gitignored |
+| `apps/api/.env.faults` | Breaking bank syncs on purpose (separate `finapse_faults` DB) | gitignored |
 | `apps/web/.env` | Normal web dev | gitignored |
 | `apps/web/.env.demo` | Demo web config (`VITE_DEMO_MODE=true`) | gitignored |
 | `*.env*.example` | Committed templates to copy from | tracked |
