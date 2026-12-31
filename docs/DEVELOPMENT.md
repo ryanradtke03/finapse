@@ -44,8 +44,8 @@ runs.
 
 | Command | What it does |
 | --- | --- |
-| `npm run dev` | Postgres (waits until healthy) + API + web, **normal** mode |
-| `npm run dev:demo` | Postgres + API + web, **demo** mode |
+| `npm run dev` | Postgres (waits until healthy) + API + worker + web, **normal** mode |
+| `npm run dev:demo` | Postgres + API + worker + web, **demo** mode |
 | `npm run reset:demo` | Drop + recreate + reseed the **demo** database (safe — separate DB) |
 | `npm run seed:demo` | Seed the demo account into the demo DB |
 | `npm run build` | Build API + web |
@@ -54,11 +54,14 @@ runs.
 | `npm run db:reset` | Tear down the Postgres volume (wipes **all** local DBs) |
 | `npm run lint` / `format` / `typecheck` / `test` | Across all workspaces |
 
-Individual halves are also available: `dev:api`, `dev:web`, `dev:api:demo`,
-`dev:web:demo`, `build:api`, `build:web`, `start:api`.
+Individual parts are also available: `dev:api`, `dev:worker`, `dev:web`,
+`dev:api:demo`, `dev:worker:demo`, `dev:web:demo`, `build:api`, `build:web`,
+`start:api`, `start:worker`.
 
-`dev` / `dev:demo` run the API and web side by side (via `concurrently`), so one
-command and one terminal gets the whole stack up.
+`dev` / `dev:demo` run the API, the worker and web side by side (via
+`concurrently`), so one command and one terminal gets the whole stack up. The
+worker runs the bank syncs that the API saves as jobs. Without it, new banks and
+webhooks don't sync.
 
 ---
 
@@ -68,8 +71,8 @@ command and one terminal gets the whole stack up.
 npm run dev
 ```
 
-Brings up Postgres, then the API (`http://localhost:3001`) and the web dev server
-(`http://localhost:5173`) together.
+Brings up Postgres, then the API (`http://localhost:3001`), the worker and the web
+dev server (`http://localhost:5173`) together.
 
 ## Running the demo locally
 

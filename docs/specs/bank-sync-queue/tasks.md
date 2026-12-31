@@ -51,8 +51,8 @@ Done when G1.1, G1.2, G1.3 and G6.1 pass. For webhook tests, mock `verifyPlaidWe
 
 ## 2. A worker for syncs that go well
 
-- [ ] Add `apps/api/src/worker.ts` with the loop from the design.
-- [ ] Add npm scripts to run it in development, run the compiled file, and run the compiled file with `.env.faults`.
+- [x] Add `apps/api/src/worker.ts` with the loop from the design.
+- [x] Add npm scripts to run it in development, run the compiled file, and run the compiled file with `.env.faults`.
 
 Done when G1.4 and G1.5 pass, and a new Sandbox bank syncs without anyone pressing anything.
 
@@ -61,7 +61,7 @@ Done when G1.4 and G1.5 pass, and a new Sandbox bank syncs without anyone pressi
 - [ ] Write one function that sorts an error into temporary or permanent, and one that works out the wait. Neither touches the database.
 - [ ] Connect them to the worker, and add the 10-second Plaid limit.
 - [ ] Handle the "newer job replaced it" case.
-- [ ] Try again when Plaid isn't ready (G5.6). Task 2's check with a new Sandbox bank needs this, so build it there.
+- [x] Try again when Plaid isn't ready (G5.6). Task 2's check with a new Sandbox bank needs this, so build it there.
 
 Done when G4.2, G4.4, G5.2, G5.3, G5.4, G5.5, G5.6, G6.2 and G6.3 pass.
 
