@@ -28,7 +28,11 @@ export function describeSyncError(err: unknown): SyncFailure {
     return { permanent: false, reason: "Unexpected error" };
   }
 
-  const { status, code } = err as { status?: unknown; code?: unknown };
+  const { status, code, cause } = err as {
+    status?: unknown;
+    code?: unknown;
+    cause?: { originalCode?: unknown };
+  };
   if (
     err instanceof AccessTokenError ||
     PERMANENT_STATUSES.includes(status as number)
@@ -37,10 +41,12 @@ export function describeSyncError(err: unknown): SyncFailure {
   }
 
   // Other messages can hold details of a query, so keep only the kind of error.
-  const kind = typeof code === "string" ? `${err.name} ${code}` : err.name;
+  // DriverAdapterError is Prisma's too, with Postgres's own code inside.
+  const detail = [code, cause?.originalCode].find((c) => typeof c === "string");
+  const kind = detail ? `${err.name} ${detail}` : err.name;
   return {
     permanent: false,
-    reason: err.name.startsWith("Prisma")
+    reason: /^(Prisma|DriverAdapterError)/.test(err.name)
       ? `Database error (${kind})`
       : `Unexpected error (${kind})`,
   };

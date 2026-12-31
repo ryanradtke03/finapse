@@ -21,6 +21,7 @@ describe("describeSyncError", () => {
     ["Plaid has an internal error", plaidError(500, "INTERNAL_SERVER_ERROR"), "Plaid returned 500 (INTERNAL_SERVER_ERROR)"],
     ["transactions changed during the download", plaidError(400, "TRANSACTIONS_SYNC_MUTATION_DURING_PAGINATION"), "Plaid returned 400 (TRANSACTIONS_SYNC_MUTATION_DURING_PAGINATION)"],
     ["the database drops out", new Prisma.PrismaClientKnownRequestError("SELECT secret details", { code: "P1001", clientVersion: "7" }), "Database error (PrismaClientKnownRequestError P1001)"],
+    ["another process holds the bank's row", Object.assign(new Error("SELECT secret details"), { name: "DriverAdapterError", cause: { originalCode: "55P03" } }), "Database error (DriverAdapterError 55P03)"],
     ["anything else", new TypeError("private details"), "Unexpected error (TypeError)"],
     ["something that isn't an error", "private details", "Unexpected error"],
   ])("tries again when %s", (_name, err, reason) => {

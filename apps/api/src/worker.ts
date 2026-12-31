@@ -1,6 +1,7 @@
 import "./config/env";
 import { randomUUID } from "node:crypto";
 import { setTimeout as sleep } from "node:timers/promises";
+import { limitDatabaseLocks } from "./db/lockLimits";
 import { prisma } from "./db/prisma";
 import { runNextJob } from "./features/plaid/plaid.worker";
 import { assertEncryptionKey } from "./lib/encryption";
@@ -29,6 +30,15 @@ async function start() {
   // With a bad key, no access token can be read, and every job would be marked
   // as failed for good.
   assertEncryptionKey();
+  limitDatabaseLocks();
+
+  // If a worker freezes for over a minute while saving, Postgres has ended its
+  // transaction by the time it wakes. Prisma then throws from a timer, and the
+  // sync may never end. Stop, as if it had crashed: another worker has the job.
+  process.on("unhandledRejection", (err) => {
+    console.error("[worker] can't continue:", toLoggableError(err));
+    process.exit(1);
+  });
 
   process.on("SIGTERM", stop);
   process.on("SIGINT", stop);

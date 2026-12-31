@@ -143,6 +143,7 @@ Always use `now()` in SQL for times, never the worker's own clock.
 - "Retry later" can break the "one waiting job per bank" index if a webhook arrived during the sync. Catch that and give up on the job with a note that a newer one replaced it (G6.3).
 - Stop the renewal timer even when the sync throws. Otherwise the worker keeps renewing a job it's finished with.
 - Give every worker process its own ID. Two workers with the same ID break the ownership check.
+- A worker that freezes inside the save keeps the bank's rows locked, and the worker that takes over waits for them. Limit both sides in Postgres (`db/lockLimits.ts`).
 
 ## Changed from the handoff
 
@@ -158,3 +159,4 @@ The queries, settings and build order are the same. These are new:
 | The outage check is now two checks | It passed whether the job recovered or failed, so it couldn't catch a job that should have recovered |
 | Repeat syncs keep the user's edits (G3.3) | The current save already does this, but no rule protected it |
 | Warnings about `.env` loading and `db:reset` | Found by reading the code |
+| The worker limits how long it can hold and wait for locks | Fault check E: a worker frozen inside the save blocked the other worker, and with it every bank |
