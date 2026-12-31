@@ -79,6 +79,7 @@ A job gets five attempts. A crash uses one up.
 | G5.4 | The stored access token can't be decrypted | The job runs | It ends as `FAILED` after 1 attempt |
 | G5.5 | A Plaid call fails | Someone reads the job's reason or the worker's logs | They can tell what went wrong, and neither holds the Plaid secret or the bank's access token |
 | G5.6 | Plaid hasn't prepared a new bank's transactions yet, so the first sync is empty | The job runs | It waits and tries again, with the same waits as a temporary error. It ends as `DONE` once Plaid is ready, or after 5 attempts |
+| G5.7 | Plaid has sent a new bank's recent transactions, but not its older ones yet | The bank's first job ends as `DONE` | One more job for that bank is waiting, set to run 5 minutes later |
 
 ### G6. Repeated webhooks don't pile up, and none is ignored
 
@@ -108,6 +109,7 @@ A job gets five attempts. A crash uses one up.
 - **Two syncs of one bank can overlap** after a worker freezes and wakes up, or when the user presses "Sync now" during a job.
 - **Insights can be up to 30 seconds old** after a worker's sync. The cache is in the API's memory, and the worker can't clear it.
 - **A failed connection can leave a connection behind at Plaid.** If Plaid accepts the login but the next step fails, Finapse saves nothing and the user has to connect again.
+- **Very slow banks can still miss older transactions.** If Plaid needs more than 5 minutes to prepare them, they arrive with the next webhook or "Sync now".
 
 ## Questions for Ryan
 

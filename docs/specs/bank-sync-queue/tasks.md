@@ -62,8 +62,9 @@ Done when G1.4 and G1.5 pass, and a new Sandbox bank syncs without anyone pressi
 - [ ] Connect them to the worker, and add the 10-second Plaid limit.
 - [ ] Handle the "newer job replaced it" case.
 - [x] Try again when Plaid isn't ready (G5.6). Task 2's check with a new Sandbox bank needs this, so build it there.
+- [ ] Sync a new bank once more after its first job (G5.7).
 
-Done when G4.2, G4.4, G5.2, G5.3, G5.4, G5.5, G5.6, G6.2 and G6.3 pass.
+Done when G4.2, G4.4, G5.2, G5.3, G5.4, G5.5, G5.6, G5.7, G6.2 and G6.3 pass.
 
 ## 4. Clean shutdown
 

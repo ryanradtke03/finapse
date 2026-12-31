@@ -123,6 +123,8 @@ Always use `now()` in SQL for times, never the worker's own clock.
 
 **Plaid isn't ready yet (G5.6).** This isn't an error. Right after a bank is connected, Plaid can answer `NOT_READY` with no transactions and an empty cursor, and `syncTransactions` saves that cursor. So after a sync that worked, an empty `transaction_cursor` on the bank means Plaid wasn't ready. In Sandbox on December 30, the first call was empty and a call 5 seconds later returned 48 transactions. If attempts have run out or a newer job is waiting, the job ends as `DONE`.
 
+**Older transactions arrive later (G5.7).** Plaid sends a new bank's recent transactions first and the rest afterwards. In Sandbox, a sync in between saved about a month, and the rest came 1 to 2 seconds later. `syncTransactions` doesn't return Plaid's status, so the worker can't see that more is coming. Instead, when a bank has no other `DONE` job, finishing its job also adds one that runs 5 minutes later. Both happen in one transaction, so a crash can't lose the second job. A bank linked before the queue existed gets one extra sync, which does no harm.
+
 **What to save in `last_error`.** Save a short message, not the whole error. `toLoggableError` strips Plaid errors but returns every other error unchanged, and a Prisma error message can include query details.
 
 ## Traps
