@@ -69,6 +69,18 @@ describe("runNextJob", () => {
     expect(syncTransactions).not.toHaveBeenCalled();
   });
 
+  it("takes no job once it's told to stop", async () => {
+    const stopping = new AbortController();
+    // The signal can arrive while the cleanup is running.
+    vi.mocked(failAbandonedJobs).mockImplementation(async () => {
+      stopping.abort();
+      return 0;
+    });
+
+    await expect(runNextJob("worker-1", stopping.signal)).resolves.toBe(false);
+    expect(claimSyncJob).not.toHaveBeenCalled();
+  });
+
   describe("when Plaid hasn't prepared the bank yet", () => {
     beforeEach(() =>
       prisma.plaidItem.findUnique.mockResolvedValue({

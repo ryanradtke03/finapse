@@ -25,14 +25,19 @@ const LOST = "no longer held";
 /**
  * Take one job and run it. Returns false if there was nothing to do. Throws if
  * the database can't be reached. A job that was already taken then stays
- * RUNNING, and is taken over once its worker stops renewing it.
+ * RUNNING, and is taken over once its worker stops renewing it. Aborting
+ * `stopping` keeps it from taking a job, but never interrupts one.
  */
-export async function runNextJob(workerId: string): Promise<boolean> {
+export async function runNextJob(
+  workerId: string,
+  stopping?: AbortSignal,
+): Promise<boolean> {
   const abandoned = await failAbandonedJobs();
   if (abandoned > 0) {
     console.warn("[worker] failed jobs that ran out of attempts", abandoned);
   }
 
+  if (stopping?.aborted) return false;
   const job = await claimSyncJob(workerId);
   if (!job) return false;
 

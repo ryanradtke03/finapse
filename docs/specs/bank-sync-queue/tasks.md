@@ -68,7 +68,7 @@ Done when G4.2, G4.4, G5.2, G5.3, G5.4, G5.5, G5.6, G5.7, G6.2 and G6.3 pass.
 
 ## 4. Clean shutdown
 
-- [ ] On SIGTERM or SIGINT, stop claiming, finish the current job while still renewing it, then exit.
+- [x] On SIGTERM or SIGINT, stop claiming, finish the current job while still renewing it, then exit.
 
 Done when G4.5 passes.
 
