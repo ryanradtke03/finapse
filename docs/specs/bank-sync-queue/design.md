@@ -41,6 +41,16 @@ Each sync is a row in Postgres. The API adds rows, and a separate worker process
 
 A database error in any step must not end the process (G4.4). Log it safely, sleep, and go round again. If the result couldn't be saved, the job stays `RUNNING` and is taken over after its deadline.
 
+## The worker inside the API
+
+The Render demo has no separate worker. There, `RUN_WORKER_IN_API=true` makes the API run the same loop (`plaid.workerLoop.ts`). It has its own setting instead of following `DEMO_MODE`, because `npm run dev:demo` uses demo mode with a separate worker.
+
+Sharing a process changes three things on the demo:
+
+- **A crash stops both.** That includes the exit on an unhandled rejection, which Node would do anyway. Render restarts the API, and the job is taken over after its deadline.
+- **The lock limits cover the API's queries too.** Postgres ends a transaction left idle for 30 seconds, and a query fails after waiting 30 seconds for a lock.
+- **Shutdown waits for the current job.** If the host kills the process first, the job is taken over like any other crash.
+
 ## Queries
 
 Claim a job (`$1` is the worker's ID):

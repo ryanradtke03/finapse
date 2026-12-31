@@ -5,7 +5,7 @@ Read [spec.md](spec.md) and [design.md](design.md) first. Do the tasks in order.
 ## Rules for the whole job
 
 - Never use real bank data. Use only the `finapse_faults` environment from task 0.
-- Don't merge to main. The Render demo deploys from main and has no worker, so queued syncs would never run.
+- Don't merge to main until task 8 is done and `RUN_WORKER_IN_API` is `true` on Render. The demo deploys from main and has no separate worker, so queued syncs would never run without it.
 - Call `syncTransactions`, but don't change it. If you think it has to change, stop and ask Ryan.
 - Report only what you measured. If a check failed, didn't run or surprised you, say so. Never fill in a number.
 - If a rule in the spec is wrong or can't be met, stop and tell Ryan.
@@ -111,3 +111,15 @@ In C1 and C2, every `run_after` must also be inside its range, counted from when
 - [x] A short argument for each rule, G1 to G6, that points to the code.
 - [x] Any known limits you found beyond the ones in the spec.
 - [x] A walkthrough for Ryan. For each new file, say what it does, why it's built that way, and three questions an interviewer could ask about it. Leave the answers out.
+
+## 8. Run the worker inside the demo's API
+
+Added December 30, 2026. A separate worker on Render costs $7 a month, so Ryan chose to run it inside the API, on the demo only. Everywhere else, the worker stays its own process.
+
+- [x] Move the loop out of `worker.ts`, so the API can run the same one.
+- [x] Start it in `index.ts` when `RUN_WORKER_IN_API` is `true`. It's off when the setting is missing.
+- [x] When the API is told to stop, finish the current job before closing the database connection.
+- [x] Document the setting in `.env.example` and `docs/DEMO_MODE.md`.
+- [ ] **Ryan:** add `RUN_WORKER_IN_API` = `true` to `finapse-api` in Render's dashboard, before merging.
+
+Done when, with the setting on, a new Sandbox bank syncs with only the API running, G4.5 passes for the API, and a job whose API was killed ends as `DONE` after a restart. With the setting off, the API must leave jobs waiting.

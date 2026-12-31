@@ -39,7 +39,7 @@ The controller layer parses/validates input (Zod) and shapes responses; services
 
 1. Frontend opens Plaid Link and obtains a `public_token`.
 2. Backend exchanges it for an `access_token`, encrypts it, and saves the `PlaidItem`, its accounts and a first `SyncJob` in one transaction.
-3. The worker (`src/worker.ts`), a separate process, runs that job. Signed webhooks save jobs for it too. "Sync now" skips the queue and syncs during the request.
+3. The worker (`src/worker.ts`), a separate process, runs that job. On the Render demo, it runs inside the API instead (`RUN_WORKER_IN_API`). Signed webhooks save jobs for it too. "Sync now" skips the queue and syncs during the request.
 4. A sync pulls accounts and transactions and upserts `Account` / `Transaction` rows.
 5. After each sync, the user's merchant category rules are applied to newly synced rows.
 

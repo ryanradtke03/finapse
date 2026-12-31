@@ -19,7 +19,7 @@ Finapse starts bank syncs inside the web process and doesn't wait for them. If t
 | Bank | One bank connection, stored as a `PlaidItem` |
 | Sync | One call to the existing `syncTransactions` for one bank |
 | Job | A saved request to sync one bank. It is `WAITING`, `RUNNING`, `DONE` or `FAILED` |
-| Worker | A process, separate from the API, that runs jobs |
+| Worker | A process, separate from the API, that runs jobs. On the Render demo, it runs inside the API instead |
 | Hold | A worker holds a job from when it takes it until the job ends, goes back to waiting, or another worker takes over |
 | Deadline | 30 seconds after the worker last took or renewed the job. After that, another worker may take over |
 
@@ -101,7 +101,7 @@ A job gets five attempts. A crash uses one up.
 - Changes to `syncTransactions`.
 - Any screen or message in the web app about jobs.
 - Redis, SQS, BullMQ, pg-boss or any other queue library.
-- Deployment, merging to main, and anything that costs money.
+- Merging to main, and anything that costs money.
 
 ## Known limits
 
@@ -110,6 +110,8 @@ A job gets five attempts. A crash uses one up.
 - **Insights can be up to 30 seconds old** after a worker's sync. The cache is in the API's memory, and the worker can't clear it.
 - **A failed connection can leave a connection behind at Plaid.** If Plaid accepts the login but the next step fails, Finapse saves nothing and the user has to connect again.
 - **Very slow banks can still miss older transactions.** If Plaid needs more than 5 minutes to prepare them, they arrive with the next webhook or "Sync now".
+
+- **On the Render demo, a crash stops the API and the worker together.** They share a process there, so G1.5 can't hold. Jobs wait until Render restarts the API.
 
 These were found while building:
 

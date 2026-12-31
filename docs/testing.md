@@ -29,6 +29,8 @@ root as `npm run test`). Test files live next to the code they cover, under `__t
   logins, with Prisma and the Plaid client mocked.
 - `src/features/plaid/__tests__/plaid.worker.test.ts` — covers `runNextJob`: when a job
   finishes, tries again or gives up, and renewing it during the sync. The job queries are mocked.
+- `src/features/plaid/__tests__/plaid.workerLoop.test.ts` — covers `runWorker`: finishing the
+  current job before it stops, and carrying on after an error.
 - `src/features/plaid/__tests__/plaid.syncErrors.test.ts` — covers `describeSyncError`, which
   sorts a failed sync into temporary or permanent and gives a reason that is safe to save.
 - `src/lib/__tests__/errors.test.ts` — sends a real Plaid SDK request to a local server that

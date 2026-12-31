@@ -201,6 +201,20 @@ again on December 30, 2026, after the last code change.
 Every example is covered, but G1.4, G1.5, G3.1, G3.2, G4.3, G4.4 and G5.1 have no permanent test. They need real
 processes to be started, killed or left waiting.
 
+## The worker inside the API (task 8)
+
+Checked once each with the compiled API, a real Sandbox bank and no separate worker:
+
+| Check | Result |
+|---|---|
+| Setting off, bank connected | Job still `WAITING` with 0 attempts after 6 seconds |
+| Setting on | `DONE` after 1 attempt, 42 transactions |
+| API killed with `kill -9` inside the save, then restarted | `DONE` after 2 attempts, 31.2 seconds after the kill, still 42 transactions |
+| SIGTERM inside the save | The API waited, the job ended `DONE`, exit code 0 |
+| `ENCRYPTION_KEY` malformed | The API refused to start |
+
+This wasn't tested on Render itself.
+
 ## Why each rule holds
 
 All of these are in `apps/api/src/features/plaid/` unless a path is given.
