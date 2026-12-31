@@ -27,6 +27,10 @@ root as `npm run test`). Test files live next to the code they cover, under `__t
   hitting Plaid or the DB.
 - `src/features/plaid/__tests__/plaid.service.test.ts` — covers relinking a bank and expired
   logins, with Prisma and the Plaid client mocked.
+- `src/features/plaid/__tests__/plaid.worker.test.ts` — covers `runNextJob`: when a job
+  finishes, tries again or gives up, and renewing it during the sync. The job queries are mocked.
+- `src/features/plaid/__tests__/plaid.syncErrors.test.ts` — covers `describeSyncError`, which
+  sorts a failed sync into temporary or permanent and gives a reason that is safe to save.
 - `src/lib/__tests__/errors.test.ts` — sends a real Plaid SDK request to a local server that
   fails it, and checks that the logged error holds neither the secret nor the access token.
 

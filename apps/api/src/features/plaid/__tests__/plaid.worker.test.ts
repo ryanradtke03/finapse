@@ -4,19 +4,23 @@ const { prisma } = vi.hoisted(() => ({
   prisma: { plaidItem: { findUnique: vi.fn() } },
 }));
 vi.mock("../../../db/prisma", () => ({ prisma }));
+vi.mock("../../../lib/encryption", () => ({ decrypt: vi.fn() }));
 vi.mock("../plaid.service", () => ({ syncTransactions: vi.fn() }));
 vi.mock("../plaid.jobs", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../plaid.jobs")>()),
   claimSyncJob: vi.fn(),
   failAbandonedJobs: vi.fn(),
+  failSyncJob: vi.fn(),
   finishSyncJob: vi.fn(),
   renewSyncJob: vi.fn(),
   retrySyncJobLater: vi.fn(),
 }));
 
+import { decrypt } from "../../../lib/encryption";
 import {
   claimSyncJob,
   failAbandonedJobs,
+  failSyncJob,
   finishSyncJob,
   getRetryDelaySeconds,
   renewSyncJob,
@@ -32,10 +36,12 @@ beforeEach(() => {
   vi.resetAllMocks();
   vi.spyOn(console, "log").mockImplementation(() => {});
   vi.spyOn(console, "warn").mockImplementation(() => {});
+  vi.spyOn(console, "error").mockImplementation(() => {});
 
   vi.mocked(failAbandonedJobs).mockResolvedValue(0);
   vi.mocked(claimSyncJob).mockResolvedValue(job);
   vi.mocked(finishSyncJob).mockResolvedValue(true);
+  vi.mocked(failSyncJob).mockResolvedValue(true);
   vi.mocked(renewSyncJob).mockResolvedValue(true);
   vi.mocked(retrySyncJobLater).mockResolvedValue("waiting");
   vi.mocked(syncTransactions).mockResolvedValue(syncResult);
@@ -96,6 +102,62 @@ describe("runNextJob", () => {
     });
   });
 
+  describe("when the sync fails", () => {
+    const outage = Object.assign(new Error("Request failed"), {
+      isAxiosError: true,
+      response: { status: 503 },
+    });
+
+    it("tries again later after a temporary error", async () => {
+      vi.mocked(syncTransactions).mockRejectedValue(outage);
+
+      await runNextJob("worker-1");
+
+      expect(retrySyncJobLater).toHaveBeenCalledExactlyOnceWith(
+        "job-1",
+        "worker-1",
+        expect.any(Number),
+        "Plaid returned 503",
+      );
+      expect(failSyncJob).not.toHaveBeenCalled();
+    });
+
+    it("gives up after the last attempt", async () => {
+      vi.mocked(syncTransactions).mockRejectedValue(outage);
+      vi.mocked(claimSyncJob).mockResolvedValue({ ...job, attempts: 5 });
+
+      await runNextJob("worker-1");
+
+      expect(retrySyncJobLater).not.toHaveBeenCalled();
+      expect(failSyncJob).toHaveBeenCalledOnce();
+    });
+
+    it("gives up at once when the access token can't be decrypted", async () => {
+      vi.mocked(decrypt).mockImplementation(() => {
+        throw new Error("bad token");
+      });
+
+      await runNextJob("worker-1");
+
+      expect(syncTransactions).not.toHaveBeenCalled();
+      expect(retrySyncJobLater).not.toHaveBeenCalled();
+      expect(failSyncJob).toHaveBeenCalledOnce();
+    });
+
+    it("leaves the next try to a newer job that is already waiting", async () => {
+      vi.mocked(syncTransactions).mockRejectedValue(outage);
+      vi.mocked(retrySyncJobLater).mockResolvedValue("newer-job-waiting");
+
+      await runNextJob("worker-1");
+
+      expect(failSyncJob).toHaveBeenCalledExactlyOnceWith(
+        "job-1",
+        "worker-1",
+        expect.stringContaining("A newer job replaced this one"),
+      );
+    });
+  });
+
   it("renews the job every 10 seconds until the sync ends", async () => {
     vi.useFakeTimers();
     let endSync = () => {};
@@ -117,7 +179,7 @@ describe("runNextJob", () => {
     vi.useFakeTimers();
     vi.mocked(syncTransactions).mockRejectedValue(new Error("Plaid is down"));
 
-    await expect(runNextJob("worker-1")).rejects.toThrow("Plaid is down");
+    await runNextJob("worker-1");
 
     await vi.advanceTimersByTimeAsync(60_000);
     expect(renewSyncJob).not.toHaveBeenCalled();

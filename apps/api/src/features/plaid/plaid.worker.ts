@@ -1,8 +1,10 @@
 import { prisma } from "../../db/prisma";
+import { decrypt } from "../../lib/encryption";
 import { toLoggableError } from "../../lib/errors";
 import {
   claimSyncJob,
   failAbandonedJobs,
+  failSyncJob,
   finishSyncJob,
   getRetryDelaySeconds,
   MAX_ATTEMPTS,
@@ -11,10 +13,14 @@ import {
   type SyncJobClaim,
 } from "./plaid.jobs";
 import { syncTransactions } from "./plaid.service";
+import { AccessTokenError, describeSyncError } from "./plaid.syncErrors";
 
 // A third of the time a worker may hold a job without renewing it, so one
 // failed renewal still leaves another chance.
 const RENEW_EVERY_MS = 10_000;
+
+// Another worker took the job over, or the bank was removed along with its jobs.
+const LOST = "no longer held";
 
 /**
  * Take one job and run it. Returns false if there was nothing to do. Throws if
@@ -46,14 +52,11 @@ export async function runNextJob(workerId: string): Promise<boolean> {
 }
 
 async function runJob(job: SyncJobClaim, workerId: string): Promise<string> {
-  const bank = await prisma.plaidItem.findUnique({
-    where: { id: job.plaidItemId },
-    select: { userId: true },
-  });
-  // Removing a bank deletes its jobs, so there is nothing left to update.
-  if (!bank) return "bank removed";
-
-  await syncTransactions(bank.userId, job.plaidItemId);
+  try {
+    await syncBank(job.plaidItemId);
+  } catch (err) {
+    return handleFailure(job, workerId, err);
+  }
 
   if (job.attempts < MAX_ATTEMPTS && (await isPlaidStillPreparing(job))) {
     const result = await retrySyncJobLater(
@@ -62,14 +65,65 @@ async function runJob(job: SyncJobClaim, workerId: string): Promise<string> {
       getRetryDelaySeconds(job.attempts),
       "Plaid hasn't prepared this bank's transactions yet",
     );
-    // A newer job will do the next try, so this one is finished.
-    if (result !== "newer-job-waiting") {
-      return result === "lost" ? "lost to another worker" : "trying again later";
-    }
+    if (result === "waiting") return "trying again later";
+    if (result === "lost") return LOST;
+    // Otherwise a newer job will do the next try, so this one is finished.
   }
 
-  const finished = await finishSyncJob(job.id, workerId);
-  return finished ? "done" : "lost to another worker";
+  return (await finishSyncJob(job.id, workerId)) ? "done" : LOST;
+}
+
+async function syncBank(plaidItemId: string): Promise<void> {
+  const bank = await prisma.plaidItem.findUnique({
+    where: { id: plaidItemId },
+    select: { userId: true, accessToken: true },
+  });
+  if (!bank) throw Object.assign(new Error("Item not found"), { status: 404 });
+
+  // syncTransactions decrypts the token too, but its error looks like any
+  // other. The key was checked when the worker started, so a failure here means
+  // the token itself is bad.
+  try {
+    decrypt(bank.accessToken);
+  } catch {
+    throw new AccessTokenError();
+  }
+
+  await syncTransactions(bank.userId, plaidItemId);
+}
+
+async function handleFailure(
+  job: SyncJobClaim,
+  workerId: string,
+  err: unknown,
+): Promise<string> {
+  const { permanent, reason } = describeSyncError(err);
+  console.error("[worker] sync failed", {
+    jobId: job.id,
+    attempt: job.attempts,
+    permanent,
+    reason,
+  });
+
+  if (permanent || job.attempts >= MAX_ATTEMPTS) {
+    return (await failSyncJob(job.id, workerId, reason)) ? "failed" : LOST;
+  }
+
+  const result = await retrySyncJobLater(
+    job.id,
+    workerId,
+    getRetryDelaySeconds(job.attempts),
+    reason,
+  );
+  if (result === "waiting") return "trying again later";
+  if (result === "lost") return LOST;
+
+  const failed = await failSyncJob(
+    job.id,
+    workerId,
+    `${reason}. A newer job replaced this one.`,
+  );
+  return failed ? "replaced by a newer job" : LOST;
 }
 
 // Right after a bank is connected, Plaid can answer with no transactions and an

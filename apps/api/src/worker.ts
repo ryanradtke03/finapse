@@ -2,6 +2,7 @@ import "./config/env";
 import { randomUUID } from "node:crypto";
 import { setTimeout as sleep } from "node:timers/promises";
 import { runNextJob } from "./features/plaid/plaid.worker";
+import { assertEncryptionKey } from "./lib/encryption";
 import { toLoggableError } from "./lib/errors";
 
 // Runs the bank syncs that the API saves as jobs. Separate from the API, so a
@@ -14,6 +15,10 @@ const IDLE_MS = 2_000;
 const workerId = `${process.pid}-${randomUUID()}`;
 
 async function start() {
+  // With a bad key, no access token can be read, and every job would be marked
+  // as failed for good.
+  assertEncryptionKey();
+
   console.log("[worker] started", { workerId });
 
   for (;;) {
@@ -28,4 +33,7 @@ async function start() {
   }
 }
 
-void start();
+start().catch((err) => {
+  console.error("[worker] can't start:", toLoggableError(err));
+  process.exit(1);
+});

@@ -18,8 +18,13 @@ export type SyncJobClaim = {
   attempts: number;
 };
 
-// Saves a waiting sync job for a bank. Does nothing if one is already waiting.
-// Pass a transaction's client to save the job together with other changes.
+// Plaid sends a new bank's older transactions some time after its recent ones.
+const FOLLOW_UP_SECONDS = 5 * 60;
+
+// Saves a waiting sync job for a bank. If one is already waiting, there is no
+// need for another, but a follow-up set for later is brought forward to now. A
+// job waiting to retry keeps its delay. Pass a transaction's client to save the
+// job together with other changes.
 export async function enqueueSync(
   plaidItemId: string,
   client: Prisma.TransactionClient = prisma,
@@ -27,7 +32,9 @@ export async function enqueueSync(
   await client.$executeRaw`
     INSERT INTO sync_jobs (id, plaid_item_id, updated_at)
     VALUES (${randomUUID()}, ${plaidItemId}, now())
-    ON CONFLICT DO NOTHING
+    ON CONFLICT (plaid_item_id) WHERE status = 'WAITING'
+    DO UPDATE SET run_after = now(), updated_at = now()
+    WHERE sync_jobs.attempts = 0 AND sync_jobs.run_after > now()
   `;
 }
 
@@ -106,13 +113,49 @@ export async function renewSyncJob(
   return changed > 0;
 }
 
+/**
+ * Mark a job as done. A bank's first one also saves a follow-up, in the same
+ * transaction, to pick up the older transactions.
+ */
 export async function finishSyncJob(
   jobId: string,
   workerId: string,
 ): Promise<boolean> {
+  return prisma.$transaction(async (tx) => {
+    const changed = await tx.$executeRaw`
+      UPDATE sync_jobs
+      SET status = 'DONE', last_error = NULL, updated_at = now()
+      WHERE ${heldBy(jobId, workerId)}
+    `;
+    if (changed === 0) return false;
+
+    await tx.$executeRaw`
+      INSERT INTO sync_jobs (id, plaid_item_id, run_after, updated_at)
+      SELECT ${randomUUID()}, j.plaid_item_id,
+             now() + make_interval(secs => ${FOLLOW_UP_SECONDS}), now()
+      FROM sync_jobs j
+      WHERE j.id = ${jobId}
+        AND NOT EXISTS (
+          SELECT 1
+          FROM sync_jobs d
+          WHERE d.plaid_item_id = j.plaid_item_id
+            AND d.status = 'DONE'
+            AND d.id <> j.id
+        )
+      ON CONFLICT DO NOTHING
+    `;
+    return true;
+  });
+}
+
+export async function failSyncJob(
+  jobId: string,
+  workerId: string,
+  reason: string,
+): Promise<boolean> {
   const changed = await prisma.$executeRaw`
     UPDATE sync_jobs
-    SET status = 'DONE', last_error = NULL, updated_at = now()
+    SET status = 'FAILED', last_error = ${reason}, updated_at = now()
     WHERE ${heldBy(jobId, workerId)}
   `;
   return changed > 0;

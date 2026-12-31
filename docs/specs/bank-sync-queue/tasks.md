@@ -58,11 +58,11 @@ Done when G1.4 and G1.5 pass, and a new Sandbox bank syncs without anyone pressi
 
 ## 3. Retries and recovery
 
-- [ ] Write one function that sorts an error into temporary or permanent, and one that works out the wait. Neither touches the database.
-- [ ] Connect them to the worker, and add the 10-second Plaid limit.
-- [ ] Handle the "newer job replaced it" case.
+- [x] Write one function that sorts an error into temporary or permanent, and one that works out the wait. Neither touches the database.
+- [x] Connect them to the worker, and add the 10-second Plaid limit.
+- [x] Handle the "newer job replaced it" case.
 - [x] Try again when Plaid isn't ready (G5.6). Task 2's check with a new Sandbox bank needs this, so build it there.
-- [ ] Sync a new bank once more after its first job (G5.7).
+- [x] Sync a new bank once more after its first job (G5.7).
 
 Done when G4.2, G4.4, G5.2, G5.3, G5.4, G5.5, G5.6, G5.7, G6.2 and G6.3 pass.
 
@@ -74,7 +74,7 @@ Done when G4.5 passes.
 
 ## 5. Tests and a way to see jobs
 
-- [ ] Unit tests for both functions from task 3, with a case for every row of the error table.
+- [x] Unit tests for both functions from task 3, with a case for every row of the error table.
 - [ ] Tests against a real Postgres for the claim query and the ownership check (G2.2, G2.3) and for repeat syncs keeping the user's edits (G3.3). Put them behind their own command, so `npm run test` still works without a database. Run them in CI with a Postgres service, unless Ryan answered question 2 in the spec differently.
 - [ ] Break the claim query on purpose by removing `NOT EXISTS`, and confirm that a test fails. Do the same with `locked_by` in the ownership check. Then put both back.
 - [ ] One command that shows the queue (G7.1).
