@@ -18,7 +18,7 @@ const IV_BYTES = 12;   // 96-bit IV — recommended for GCM
 function getKey(): Buffer {
   const hex = requireEnv("ENCRYPTION_KEY");
 
-  if (hex.length !== 64) {
+  if (!/^[0-9a-f]{64}$/i.test(hex)) {
     throw new Error(
       "ENCRYPTION_KEY must be a 64-character hex string (32 bytes). " +
       "Generate one with: node -e \"console.log(require('crypto').randomBytes(32).toString('hex'))\""
@@ -26,6 +26,11 @@ function getKey(): Buffer {
   }
 
   return Buffer.from(hex, "hex");
+}
+
+/** Throws unless ENCRYPTION_KEY is set and has the right format. */
+export function assertEncryptionKey(): void {
+  getKey();
 }
 
 export function encrypt(plaintext: string): string {

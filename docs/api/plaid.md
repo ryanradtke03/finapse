@@ -37,8 +37,9 @@ curl -X POST http://localhost:3001/api/v1/plaid/create-link-token \
 
 ## `POST /plaid/exchange-token`
 
-Exchange the public token from Link for an access token, persist the item, and
-kick off the initial transaction sync in the background.
+Exchange the public token from Link for an access token, then save the item, its
+accounts and its first sync job together. If any of them can't be saved, none are.
+A separate worker runs the job.
 
 If one of the picked accounts is already linked (same bank, account name and
 mask), the token is **not** exchanged. The existing item is synced instead, which
@@ -120,7 +121,7 @@ Register the configured webhook URL on the caller's already-connected items
 
 Receiver for Plaid webhooks. **Not** cookie-authenticated — trust comes from
 verifying Plaid's `Plaid-Verification` ES256 JWT over the raw request body.
-Acknowledges fast and does any sync work out of band.
+Saves a sync job before answering, and a separate worker runs it.
 
 | Webhook                                                        | Action                     |
 | -------------------------------------------------------------- | -------------------------- |
@@ -139,6 +140,7 @@ Acknowledges fast and does any sync work out of band.
 | ------ | ----------------------- | --------------------------------------- |
 | `200`  | `{ "received": true }`  | Accepted (acted on or safely ignored)   |
 | `401`  | `{ "error": "Invalid webhook signature" }` | Signature/freshness/body-hash check failed |
+| `500`  | `{ "error": "Internal server error" }` | The job couldn't be saved, so Plaid sends the webhook again |
 
 ---
 

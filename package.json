@@ -7,11 +7,13 @@
   ],
   "type": "module",
   "scripts": {
-    "dev": "npm run db:up && concurrently -k -n api,web -c blue,green npm:dev:api npm:dev:web",
-    "dev:demo": "npm run db:up && concurrently -k -n api,web -c magenta,cyan npm:dev:api:demo npm:dev:web:demo",
+    "dev": "npm run db:up && concurrently -k -n api,worker,web -c blue,yellow,green npm:dev:api npm:dev:worker npm:dev:web",
+    "dev:demo": "npm run db:up && concurrently -k -n api,worker,web -c magenta,yellow,cyan npm:dev:api:demo npm:dev:worker:demo npm:dev:web:demo",
     "dev:api": "npm --workspace apps/api run dev",
+    "dev:worker": "npm --workspace apps/api run dev:worker",
     "dev:web": "npm --workspace apps/web run dev",
     "dev:api:demo": "npm --workspace apps/api run dev:demo",
+    "dev:worker:demo": "npm --workspace apps/api run dev:worker:demo",
     "dev:web:demo": "npm --workspace apps/web run dev -- --mode demo",
     "seed:demo": "npm --workspace apps/api run db:seed:demo",
     "reset:demo": "npm run db:up && npm --workspace apps/api run db:reset:demo",
@@ -20,6 +22,7 @@
     "build:web": "npm --workspace apps/web run build",
     "build:demo": "npm --workspace apps/web run build -- --mode demo",
     "start:api": "npm --workspace apps/api run start",
+    "start:worker": "npm --workspace apps/api run start:worker",
     "db:up": "docker compose up -d --wait postgres",
     "db:down": "docker compose down",
     "db:logs": "docker compose logs -f postgres",
@@ -31,7 +34,9 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "typecheck": "npm run typecheck --workspaces",
-    "test": "npm run test --workspaces --if-present"
+    "test": "npm run test --workspaces --if-present",
+    "test:db": "npm --workspace apps/api run test:db",
+    "jobs": "npm --workspace apps/api run jobs"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.1",

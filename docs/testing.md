@@ -27,6 +27,12 @@ root as `npm run test`). Test files live next to the code they cover, under `__t
   hitting Plaid or the DB.
 - `src/features/plaid/__tests__/plaid.service.test.ts` — covers relinking a bank and expired
   logins, with Prisma and the Plaid client mocked.
+- `src/features/plaid/__tests__/plaid.worker.test.ts` — covers `runNextJob`: when a job
+  finishes, tries again or gives up, and renewing it during the sync. The job queries are mocked.
+- `src/features/plaid/__tests__/plaid.workerLoop.test.ts` — covers `runWorker`: finishing the
+  current job before it stops, and carrying on after an error.
+- `src/features/plaid/__tests__/plaid.syncErrors.test.ts` — covers `describeSyncError`, which
+  sorts a failed sync into temporary or permanent and gives a reason that is safe to save.
 - `src/lib/__tests__/errors.test.ts` — sends a real Plaid SDK request to a local server that
   fails it, and checks that the logged error holds neither the secret nor the access token.
 
@@ -41,6 +47,21 @@ These functions were deliberately kept pure (plain objects/arrays in, no Prisma 
 exported specifically so they're testable without a live database — `vitest.config.ts` sets
 a dummy `DATABASE_URL` only so importing `transaction.service.ts` doesn't throw at
 `src/db/prisma.ts`'s module-load-time env check; no real connection is ever made.
+
+## Database tests (apps/api)
+
+Files ending in `.db.test.ts` run against a real Postgres, because what they check happens in
+the database. `npm run test` skips them.
+
+- `src/features/plaid/__tests__/plaid.jobs.db.test.ts` — covers the job queue's queries:
+  claiming a job, one running job per bank, and a worker that lost its job changing nothing.
+- `src/features/plaid/__tests__/plaid.sync.db.test.ts` — covers connecting a bank and webhooks
+  saving a job, and a repeated sync keeping the user's edits. Plaid is mocked.
+
+Run them from the repo root with `npm run test:db`. This needs `apps/api/.env.faults` (copy
+`.env.faults.example`) and a migrated `finapse_faults` database. They empty the queue, so they
+refuse to run on any other database, and no worker should be running on that one at the time. CI
+runs them with its own Postgres.
 
 ## Unit tests (apps/web)
 

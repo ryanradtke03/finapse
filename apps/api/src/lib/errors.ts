@@ -11,7 +11,7 @@ type HttpClientError = Error & {
 };
 
 // The Plaid SDK throws raw Axios errors.
-function isHttpClientError(err: unknown): err is HttpClientError {
+export function isHttpClientError(err: unknown): err is HttpClientError {
   return (
     err instanceof Error &&
     (err as Partial<HttpClientError>).isAxiosError === true

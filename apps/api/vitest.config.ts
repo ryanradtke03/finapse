@@ -3,6 +3,8 @@ import { defineConfig } from "vitest/config";
 export default defineConfig({
   test: {
     include: ["src/**/*.test.ts"],
+    // These need a real database (see vitest.db.config.ts).
+    exclude: ["src/**/*.db.test.ts"],
     environment: "node",
     // src/db/prisma.ts throws at import time if DATABASE_URL is unset, and
     // it gets pulled in transitively by anything importing a service file

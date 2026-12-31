@@ -1,5 +1,6 @@
 generator client {
-  provider = "prisma-client-js"
+  provider        = "prisma-client-js"
+  previewFeatures = ["partialIndexes"]
 }
 
 datasource db {
@@ -62,8 +63,8 @@ model Token {
   usedAt    DateTime? @map("used_at")
   createdAt DateTime  @default(now()) @map("created_at")
 
-  userId    String    @map("user_id")
-  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId String @map("user_id")
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, type])
   @@map("tokens")
@@ -79,31 +80,32 @@ enum TokenType {
 // ─────────────────────────────────────────
 
 model PlaidItem {
-  id                String          @id @default(uuid())
+  id String @id @default(uuid())
 
   // ⚠️ Encrypted with AES-256-GCM before storing — never plaintext
-  accessToken       String          @map("access_token")
+  accessToken String @map("access_token")
 
   // Plaid's stable identifier for this connection
-  itemId            String          @unique @map("item_id")
+  itemId String @unique @map("item_id")
 
-  institutionId     String?         @map("institution_id")
-  institutionName   String?         @map("institution_name")
+  institutionId   String? @map("institution_id")
+  institutionName String? @map("institution_name")
 
   // Cursor for /transactions/sync — null = never synced (triggers full history fetch)
   // Update this after every successful sync inside a DB transaction
-  transactionCursor String?         @map("transaction_cursor")
+  transactionCursor String? @map("transaction_cursor")
 
   // NEEDS_REAUTH = item.login_required webhook — prompt user to reconnect
-  status            PlaidItemStatus @default(ACTIVE)
+  status PlaidItemStatus @default(ACTIVE)
 
-  createdAt         DateTime        @default(now()) @map("created_at")
-  updatedAt         DateTime        @updatedAt @map("updated_at")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
 
-  userId            String          @map("user_id")
-  user              User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId String @map("user_id")
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  accounts          Account[]
+  accounts Account[]
+  syncJobs SyncJob[]
 
   @@map("plaid_items")
 }
@@ -115,25 +117,25 @@ enum PlaidItemStatus {
 }
 
 model Account {
-  id               String      @id @default(uuid())
-  plaidAccountId   String      @unique @map("plaid_account_id")
-  name             String
-  officialName     String?     @map("official_name")
-  mask             String?
-  type             String
-  subtype          String?
+  id             String  @id @default(uuid())
+  plaidAccountId String  @unique @map("plaid_account_id")
+  name           String
+  officialName   String? @map("official_name")
+  mask           String?
+  type           String
+  subtype        String?
 
-  balanceCurrent   Decimal?    @map("balance_current")   @db.Decimal(12, 2)
-  balanceAvailable Decimal?    @map("balance_available") @db.Decimal(12, 2)
-  isoCurrencyCode  String?     @map("iso_currency_code") @default("USD")
+  balanceCurrent   Decimal? @map("balance_current") @db.Decimal(12, 2)
+  balanceAvailable Decimal? @map("balance_available") @db.Decimal(12, 2)
+  isoCurrencyCode  String?  @default("USD") @map("iso_currency_code")
 
-  createdAt        DateTime    @default(now()) @map("created_at")
-  updatedAt        DateTime    @updatedAt @map("updated_at")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
 
-  plaidItemId      String      @map("plaid_item_id")
-  plaidItem        PlaidItem   @relation(fields: [plaidItemId], references: [id], onDelete: Cascade)
+  plaidItemId String    @map("plaid_item_id")
+  plaidItem   PlaidItem @relation(fields: [plaidItemId], references: [id], onDelete: Cascade)
 
-  transactions     Transaction[]
+  transactions Transaction[]
 
   @@map("accounts")
 }
@@ -143,52 +145,52 @@ model Account {
 // ─────────────────────────────────────────
 
 model Transaction {
-  id                             String              @id @default(uuid())
-  plaidTransactionId             String              @unique @map("plaid_transaction_id")
+  id                 String @id @default(uuid())
+  plaidTransactionId String @unique @map("plaid_transaction_id")
 
-  amount                         Decimal             @db.Decimal(12, 2)
-  isoCurrencyCode                String?             @map("iso_currency_code") @default("USD")
+  amount          Decimal @db.Decimal(12, 2)
+  isoCurrencyCode String? @default("USD") @map("iso_currency_code")
 
-  date                           DateTime
-  name                           String
-  merchantName                   String?             @map("merchant_name")
+  date         DateTime
+  name         String
+  merchantName String?  @map("merchant_name")
 
-  category                       String[]
-  personalFinanceCategory        String?             @map("personal_finance_category")
-  personalFinanceCategoryDetail  String?             @map("personal_finance_category_detail")
+  category                      String[]
+  personalFinanceCategory       String?  @map("personal_finance_category")
+  personalFinanceCategoryDetail String?  @map("personal_finance_category_detail")
 
-  userCategory                   String?             @map("user_category")
+  userCategory   String? @map("user_category")
   // How userCategory was set: null = never overridden (uses Plaid/heuristic),
   // "MANUAL" = user set this specific row, "MERCHANT_RULE" = applied by a
   // MerchantCategoryRule. MANUAL rows are never overwritten by rule back-fill.
-  categorySource                 String?             @map("category_source")
+  categorySource String? @map("category_source")
 
   // Free-form user annotations (FIN-48 / FIN-56)
-  notes                          String?
-  tags                           String[]            @default([])
+  notes String?
+  tags  String[] @default([])
 
   // PLAID = synced from a bank connection; MANUAL = user-entered (FIN-47).
   // Only MANUAL transactions may be deleted — a synced row would just come
   // back on the next Plaid sync.
-  source                         TransactionSource   @default(PLAID)
+  source TransactionSource @default(PLAID)
 
   // Soft-delete marker (FIN-49). Non-null = hidden from all queries.
-  deletedAt                      DateTime?           @map("deleted_at")
+  deletedAt DateTime? @map("deleted_at")
 
-  paymentChannel                 String?             @map("payment_channel")
-  merchantEntityId               String?             @map("merchant_entity_id")
-  location                       String?
+  paymentChannel   String? @map("payment_channel")
+  merchantEntityId String? @map("merchant_entity_id")
+  location         String?
 
-  pending                        Boolean             @default(false)
+  pending Boolean @default(false)
 
-  isRecurring                    Boolean             @default(false) @map("is_recurring")
-  recurringFrequency             RecurringFrequency? @map("recurring_frequency")
+  isRecurring        Boolean             @default(false) @map("is_recurring")
+  recurringFrequency RecurringFrequency? @map("recurring_frequency")
 
-  createdAt                      DateTime            @default(now()) @map("created_at")
-  updatedAt                      DateTime            @updatedAt @map("updated_at")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
 
-  accountId                      String              @map("account_id")
-  account                        Account             @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  accountId String  @map("account_id")
+  account   Account @relation(fields: [accountId], references: [id], onDelete: Cascade)
 
   @@index([accountId, date])
   @@index([personalFinanceCategory])
@@ -219,14 +221,46 @@ model Budget {
   limitAmount Decimal  @map("limit_amount") @db.Decimal(12, 2)
   periodStart DateTime @map("period_start") @db.Date
 
-  createdAt   DateTime @default(now()) @map("created_at")
-  updatedAt   DateTime @updatedAt @map("updated_at")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
 
-  userId      String   @map("user_id")
-  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId String @map("user_id")
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([userId, category, periodStart])
   @@index([userId, periodStart])
   @@map("budgets")
 }
 
+// ─────────────────────────────────────────
+// Sync Job
+// ─────────────–────────────────────────────
+model SyncJob {
+  id String @id @default(uuid())
+
+  plaidItemId String    @map("plaid_item_id")
+  plaidItem   PlaidItem @relation(fields: [plaidItemId], references: [id], onDelete: Cascade)
+
+  status    SyncJobStatus @default(WAITING)
+  attempts  Int           @default(0)
+  lastError String?       @map("last_error")
+
+  runAfter    DateTime  @default(now()) @map("run_after") @db.Timestamptz(3)
+  lockedBy    String?   @map("locked_by")
+  lockedUntil DateTime? @map("locked_until") @db.Timestamptz(3)
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@unique([plaidItemId], where: raw("(status = 'WAITING'::\"SyncJobStatus\")"), map: "one_waiting_job_per_bank")
+  @@index([status, runAfter])
+  @@index([status, lockedUntil])
+  @@map("sync_jobs")
+}
+
+enum SyncJobStatus {
+  WAITING
+  RUNNING
+  DONE
+  FAILED
+}

@@ -5,8 +5,11 @@
   "main": "dist/index.js",
   "scripts": {
     "dev": "ts-node-dev --respawn --transpile-only --watch src src/index.ts",
+    "dev:worker": "ts-node-dev --respawn --transpile-only --watch src src/worker.ts",
     "build": "tsc -p tsconfig.json",
     "start": "node dist/index.js",
+    "start:worker": "node dist/worker.js",
+    "start:worker:faults": "dotenv -e .env.faults -- node dist/worker.faults.js",
     "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",
     "db:studio": "prisma studio",
@@ -16,11 +19,15 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
+    "test:db": "dotenv -e .env.faults -- vitest run --config vitest.db.config.ts",
+    "jobs": "tsx src/showJobs.ts",
+    "jobs:faults": "dotenv -e .env.faults -- tsx src/showJobs.ts",
     "db:seed": "prisma db seed",
     "db:seed:dev": "NODE_ENV=development prisma db seed",
     "db:seed:demo": "dotenv -e .env.demo -- prisma db seed",
     "db:reset:demo": "dotenv -e .env.demo -- prisma migrate reset --force",
-    "dev:demo": "dotenv -e .env.demo -- ts-node-dev --respawn --transpile-only --watch src src/index.ts"
+    "dev:demo": "dotenv -e .env.demo -- ts-node-dev --respawn --transpile-only --watch src src/index.ts",
+    "dev:worker:demo": "dotenv -e .env.demo -- ts-node-dev --respawn --transpile-only --watch src src/worker.ts"
   },
   "prisma": {
     "seed": "tsx ./prisma/seed.ts"

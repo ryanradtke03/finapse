@@ -17,6 +17,7 @@ import {
   isSameAccount,
   isSupportedAccount,
 } from "./plaid.accounts";
+import { enqueueSync } from "./plaid.jobs";
 import { upsertPlaidTransactions } from "./plaid.transactions";
 
 // ─────────────────────────────────────────
@@ -187,24 +188,8 @@ export async function exchangePublicToken({
 
   const { access_token, item_id } = exchangeRes.data;
 
-  let newItem;
-  try {
-    newItem = await prisma.plaidItem.create({
-      data: {
-        userId,
-        accessToken: encrypt(access_token),
-        itemId: item_id,
-        institutionId: institution.id,
-        institutionName: institution.name,
-        status: "ACTIVE",
-      },
-    });
-    console.log("[exchange] PlaidItem created", { newItemId: newItem.id });
-  } catch (err) {
-    console.error("[exchange] PlaidItem create FAILED", toLoggableError(err));
-    throw err;
-  }
-
+  // Ask Plaid for everything before saving anything, so that no database
+  // transaction stays open during a network call.
   let accountsRes;
   try {
     accountsRes = await plaidClient.accountsGet({ access_token });
@@ -233,27 +218,43 @@ export async function exchangePublicToken({
     "exchange",
   );
 
+  // All or nothing: a bank must never be saved without its first sync job.
+  let newItem;
   try {
-    await prisma.account.createMany({
-      data: supportedNewAccounts.map((a) => ({
-        plaidAccountId: a.account_id,
-        name: a.name,
-        officialName: a.official_name ?? null,
-        mask: a.mask ?? null,
-        type: a.type,
-        subtype: a.subtype ?? null,
-        balanceCurrent: a.balances.current ?? null,
-        balanceAvailable: a.balances.available ?? null,
-        isoCurrencyCode: a.balances.iso_currency_code ?? "USD",
-        plaidItemId: newItem.id,
-      })),
+    newItem = await prisma.$transaction(async (tx) => {
+      const item = await tx.plaidItem.create({
+        data: {
+          userId,
+          accessToken: encrypt(access_token),
+          itemId: item_id,
+          institutionId: institution.id,
+          institutionName: institution.name,
+          status: "ACTIVE",
+        },
+      });
+      await tx.account.createMany({
+        data: supportedNewAccounts.map((a) => ({
+          plaidAccountId: a.account_id,
+          name: a.name,
+          officialName: a.official_name ?? null,
+          mask: a.mask ?? null,
+          type: a.type,
+          subtype: a.subtype ?? null,
+          balanceCurrent: a.balances.current ?? null,
+          balanceAvailable: a.balances.available ?? null,
+          isoCurrencyCode: a.balances.iso_currency_code ?? "USD",
+          plaidItemId: item.id,
+        })),
+      });
+      await enqueueSync(item.id, tx);
+      return item;
     });
-    console.log(
-      "[exchange] accounts stored for new item",
-      supportedNewAccounts.length,
-    );
+    console.log("[exchange] bank, accounts and first job saved", {
+      newItemId: newItem.id,
+      accounts: supportedNewAccounts.length,
+    });
   } catch (err) {
-    console.error("[exchange] account createMany FAILED", toLoggableError(err));
+    console.error("[exchange] saving the new bank FAILED", toLoggableError(err));
     throw err;
   }
 

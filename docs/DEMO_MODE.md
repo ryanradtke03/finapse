@@ -39,6 +39,7 @@ EMAIL_PROVIDER=console    # no real email; links log to the server console
 SEED_DEMO=true            # allows the demo account to be seeded
 NODE_ENV=production        # (deploys) enables Secure/SameSite=None cookies
 TRUST_PROXY=1              # (deploys) per-IP rate limiting behind a proxy
+RUN_WORKER_IN_API=true     # (deploys) run bank syncs in the API, no separate worker
 ```
 
 **Web (`apps/web/.env`)**
@@ -151,6 +152,10 @@ static frontend with the demo env baked in.
    - `PLAID_WEBHOOK_URL` = API URL + `/api/v1/plaid/webhook`
    - `VITE_API_URL` = API URL + `/api/v1`
 3. In the Plaid dashboard, add the webhook URL above.
+4. Add `RUN_WORKER_IN_API` = `true` to `finapse-api` under **Environment**. The
+   demo has no separate worker, so without it new banks and webhooks never sync.
+   It isn't in `render.yaml` because that file still says `plan: free`, and
+   changing it can make Render apply that to services that are now paid.
 
 Notes:
 

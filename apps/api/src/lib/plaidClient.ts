@@ -53,6 +53,8 @@ if (!process.env.PLAID_CLIENT_ID || !plaidSecret) {
 const config = new Configuration({
   basePath: PlaidEnvironments[plaidEnv],
   baseOptions: {
+    // Without a limit, a call that Plaid never answers would hang for good.
+    timeout: 10_000,
     headers: {
       "PLAID-CLIENT-ID": process.env.PLAID_CLIENT_ID,
       "PLAID-SECRET": plaidSecret,
