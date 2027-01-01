@@ -31,3 +31,5 @@ test("accents don't matter", () =>
   expect(
     nameMatches("Tortilla Española", ["Tortilla Espanola"], ["tortilla"]),
   ).toBe(true));
+test("must-have words get the same clean-up", () =>
+  expect(nameMatches("jalapeno", ["Jalapeños"], ["Jalapeño"])).toBe(true));

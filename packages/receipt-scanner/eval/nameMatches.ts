@@ -29,9 +29,9 @@ export function nameMatches(
   });
 
   // Step 2: the AI said what the item actually is.
-  const saysWhatItIs = mustHave.some((word) =>
-    aiWords.includes(singular(word)),
-  );
+  const saysWhatItIs = mustHave
+    .flatMap(toWords)
+    .some((word) => aiWords.includes(word));
 
   return noWrongWords && saysWhatItIs;
 }
