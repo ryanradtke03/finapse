@@ -1,6 +1,14 @@
+import pluralize from "pluralize";
+
+// "batteries" -> "battery". The replace is for words like "cookie": the library
+// turns "cookies" into "cooky" but leaves "cookie" alone.
+function singular(word: string): string {
+  return pluralize.singular(word).replace(/ie$/, "y");
+}
+
 // "Whole Milk, 1-GAL" -> ["whole", "milk", "1", "gal"]
 function toWords(text: string): string[] {
-  return text.toLowerCase().match(/[a-z0-9]+/g) ?? [];
+  return (text.toLowerCase().match(/[a-z0-9]+/g) ?? []).map(singular);
 }
 
 // accepted: every name that counts as right, e.g. ["whole milk", "milk"]
@@ -19,7 +27,9 @@ export function nameMatches(
   });
 
   // Step 2: the AI said what the item actually is.
-  const saysWhatItIs = mustHave.some((word) => aiWords.includes(word));
+  const saysWhatItIs = mustHave.some((word) =>
+    aiWords.includes(singular(word)),
+  );
 
   return noWrongWords && saysWhatItIs;
 }

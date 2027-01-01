@@ -21,3 +21,9 @@ test("either must-have word is enough", () => {
   expect(stacker("Turkey Stacker")).toBe(true);
   expect(stacker("turkey sandwich")).toBe(true);
 });
+test("one battery matches batteries", () =>
+  expect(
+    nameMatches("AAA battery", ["24 pack AAA batteries"], ["batteries"]),
+  ).toBe(true));
+test("one cookie matches cookies", () =>
+  expect(nameMatches("cookie", ["cookies"], ["cookies"])).toBe(true));
