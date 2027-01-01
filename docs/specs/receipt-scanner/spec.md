@@ -19,7 +19,8 @@ As a user, I want to upload receipts and see them on the transaction, so that I 
 | Word | Meaning |
 |---|---|
 | Receipt | The record of one purchase from one merchant, read from one photo |
-| Item | Any line with its own price that counts toward the subtotal. Bag fees and coupons are items. A line that costs 0.00 isn't |
+| Item | Any line with its own price that counts toward the subtotal. Bag fees and coupons are items. A line that costs 0.00 isn't, it's a detail |
+| Detail | A line that costs 0.00, such as "NO: Cheese" or a free coffee. It's saved with the receipt so nothing is lost, but it isn't an item and isn't scored |
 | Merchant | The store or restaurant named on the receipt. The bank may show a different name for the same place |
 | Subtotal | The amount printed for all items, before tax and tip. The items should add up to it |
 | Discount | Money taken off. Before the subtotal, it's an item with a negative price, and the product keeps its full price. After the subtotal, it isn't an item and is taken off the total |
@@ -42,7 +43,7 @@ As a user, I want to upload receipts and see them on the transaction, so that I 
 | R1 | A receipt with a printed subtotal of 14.35 | The scanned items add up to 13.35 | It's marked "needs review" |
 | R5 | A blurry photo where the total, 14.92, can be read but not every item | It's scanned | What could be read is returned, marked "needs review" |
 | R8 | A photo with no total that can be read, such as a photo of a dog | It's scanned | It's rejected, and the reason says a new photo is needed |
-| R15 | A receipt with "Pesto Chicken 6.00" and "NO: Cheese 0.00" | It's scanned | Only the chicken is an item |
+| R15 | A receipt with "Pesto Chicken 6.00" and "NO: Cheese 0.00" | It's scanned | Only the chicken is an item. The cheese line is saved as a detail |
 | R16 | A subtotal of 17.40, then a discount of 0.87, tax of 1.49 and a total of 18.02 | It's scanned | The 0.87 is a discount after the subtotal, and the total is 18.02 |
 | R17 | No printed subtotal, and a total of 1.48 | The scanned items, tax and tip add up to 1.38 | It's marked "needs review" |
 
