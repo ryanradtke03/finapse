@@ -32,3 +32,29 @@ test("a wrong price only lowers prices right", () =>
       [key("milk", "3.49"), key("eggs")],
     ),
   ).toEqual({ recall: "2 of 2", precision: "2 of 2", pricesRight: "1 of 2" }));
+
+// Scores two lists of names, e.g. "milk eggs", with every price right
+const byName = (aiNames: string, keyNames: string) => {
+  const { recall, precision } = scores(
+    aiNames.split(" ").map((name) => ai(name)),
+    keyNames.split(" ").map((name) => key(name)),
+  );
+  return { recall, precision };
+};
+
+test("S6: one missed and one made up lowers both", () =>
+  expect(byName("milk bananas eggs butter", "milk bananas eggs bread")).toEqual(
+    { recall: "3 of 4", precision: "3 of 4" },
+  ));
+test("S7: one missed only lowers recall", () =>
+  expect(byName("milk bananas eggs", "milk bananas eggs bread")).toEqual({
+    recall: "3 of 4",
+    precision: "3 of 3",
+  }));
+test("S8: 6 listed, 4 of the 5 real items", () =>
+  expect(
+    byName(
+      "milk bananas eggs bread butter soda",
+      "milk bananas eggs bread rice",
+    ),
+  ).toEqual({ recall: "4 of 5", precision: "4 of 6" }));
