@@ -7,8 +7,7 @@ test("reads dollar signs, commas and minus signs", () => {
   expect(toCents("$1,204.50")).toBe(120450);
   expect(toCents("-1.00")).toBe(-100);
 });
-test("cents are exact, not decimals", () =>
-  expect(toCents("4.35")).toBe(435));
+test("cents are exact, not decimals", () => expect(toCents("4.35")).toBe(435));
 test("bad text is never turned into a number", () => {
   for (const bad of ["unclear", "", "3.4", "3.499", "3.49 or 3.99", "1,2.50"]) {
     expect(toCents(bad)).toBe(null);
