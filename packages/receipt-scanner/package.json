@@ -1,0 +1,19 @@
+{
+  "name": "@finapse/receipt-scanner",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "devDependencies": {
+    "@types/pluralize": "^0.0.33",
+    "typescript": "^5.4.5",
+    "vitest": "^4.1.10"
+  },
+  "dependencies": {
+    "pluralize": "^8.0.0"
+  }
+}

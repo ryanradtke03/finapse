@@ -1,0 +1,25 @@
+// "Whole Milk, 1-GAL" -> ["whole", "milk", "1", "gal"]
+function toWords(text: string): string[] {
+  return text.toLowerCase().match(/[a-z0-9]+/g) ?? [];
+}
+
+// accepted: every name that counts as right, e.g. ["whole milk", "milk"]
+// mustHave: words that say what the item is; the AI needs at least one of them
+export function nameMatches(
+  aiName: string,
+  accepted: string[],
+  mustHave: string[],
+): boolean {
+  const aiWords = toWords(aiName);
+
+  // Step 1: some accepted name contains every word the AI used.
+  const noWrongWords = accepted.some((name) => {
+    const nameWords = toWords(name);
+    return aiWords.every((word) => nameWords.includes(word));
+  });
+
+  // Step 2: the AI said what the item actually is.
+  const saysWhatItIs = mustHave.some((word) => aiWords.includes(word));
+
+  return noWrongWords && saysWhatItIs;
+}

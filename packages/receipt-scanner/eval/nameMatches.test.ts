@@ -1,0 +1,23 @@
+import { expect, test } from "vitest";
+import { nameMatches } from "./nameMatches";
+
+const milk = (ai: string) => nameMatches(ai, ["whole milk"], ["milk"]);
+const orange = (ai: string) =>
+  nameMatches(ai, ["large navel orange"], ["orange"]);
+const stacker = (ai: string) =>
+  nameMatches(
+    ai,
+    ["turkey stacker", "turkey sandwich"],
+    ["stacker", "sandwich"],
+  );
+
+test("the same name is right", () => expect(milk("Whole Milk")).toBe(true));
+test("less detail is right", () => expect(milk("milk")).toBe(true));
+test("a different product is wrong", () =>
+  expect(milk("almond milk")).toBe(false));
+test("a detail on its own is wrong", () => expect(orange("Large")).toBe(false));
+test("an empty name is wrong", () => expect(milk("")).toBe(false));
+test("either must-have word is enough", () => {
+  expect(stacker("Turkey Stacker")).toBe(true);
+  expect(stacker("turkey sandwich")).toBe(true);
+});
