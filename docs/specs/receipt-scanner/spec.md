@@ -20,7 +20,7 @@ As a user, I want to upload receipts and see them on the transaction, so that I 
 |---|---|
 | Receipt | The record of one purchase from one merchant, read from one photo |
 | Item | Any line with its own price that counts toward the subtotal. Bag fees and coupons are items. A line that costs 0.00 isn't, it's a detail |
-| Detail | A line that costs 0.00, such as "NO: Cheese" or a free coffee. It's saved with the receipt so nothing is lost, but it isn't an item and isn't scored |
+| Detail | A product line that doesn't count toward the subtotal. It costs 0.00, such as "NO: Cheese" or a free coffee, or it was taken off the bill, such as a steak at -14.99 that the subtotal doesn't include. It's saved with the receipt so nothing is lost, but it isn't an item and isn't scored |
 | Merchant | The store or restaurant named on the receipt. The bank may show a different name for the same place |
 | Subtotal | The amount printed for all items, before tax and tip. The items should add up to it |
 | Discount | Money taken off. Before the subtotal, it's an item with a negative price, and the product keeps its full price. After the subtotal, it isn't an item and is taken off the total |
