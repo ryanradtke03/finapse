@@ -8,7 +8,9 @@ function singular(word: string): string {
 
 // "Whole Milk, 1-GAL" -> ["whole", "milk", "1", "gal"]
 function toWords(text: string): string[] {
-  return (text.toLowerCase().match(/[a-z0-9]+/g) ?? []).map(singular);
+  // "española" -> "espanola": split each accent off its letter, then drop it.
+  const plain = text.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
+  return (plain.match(/[a-z0-9]+/g) ?? []).map(singular);
 }
 
 // accepted: every name that counts as right, e.g. ["whole milk", "milk"]

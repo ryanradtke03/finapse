@@ -27,3 +27,7 @@ test("one battery matches batteries", () =>
   ).toBe(true));
 test("one cookie matches cookies", () =>
   expect(nameMatches("cookie", ["cookies"], ["cookies"])).toBe(true));
+test("accents don't matter", () =>
+  expect(
+    nameMatches("Tortilla Española", ["Tortilla Espanola"], ["tortilla"]),
+  ).toBe(true));
