@@ -1,2 +1,17 @@
 // What we ask Claude to do with the photo. Changing the text means a new version.
-export const PROMPT = { version: "v1", text: "" };
+export const PROMPT = {
+  version: "v1",
+  text: `The photo is of a receipt of a transaction. Look at the receipt and pull the information for each of these from the receipt itself:
+
+- Merchant: the store or restaurant named on the receipt.
+- Date: written like 2026-12-30.
+- Items: any line with its own price that counts toward the subtotal. Bag fees and coupons count, and a coupon's price is negative.
+- Printed and name, for each item: printed is the exact text, such as GV WHL MLK. Name is plain words, such as "whole milk".
+- Details: product lines that don't count toward the subtotal, such as "NO: Cheese 0.00".
+- Subtotal: the printed amount before tax and tip.
+- Discounts after the subtotal: written as a positive number. 0.87 taken off is 0.87.
+- Tax and tip: neither is an item. Printed tip suggestions aren't tips.
+- Total: what it cost in the end, not the cash handed over.
+
+If something can't be read, leave it as null rather than guessing.`,
+};
