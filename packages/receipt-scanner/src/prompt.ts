@@ -1,6 +1,6 @@
 // What we ask Claude to do with the photo. Changing the text means a new version.
 export const PROMPT = {
-  version: "v3",
+  version: "v4",
   text: `The photo is of a receipt of a transaction. Look at the receipt and pull the information for each of these from the receipt itself:
 
 - Merchant: the store or restaurant named on the receipt.
@@ -16,7 +16,9 @@ export const PROMPT = {
 - Subtotal: the printed amount before tax and tip.
 - Discounts after the subtotal: written as a positive number. 0.87 taken off is 0.87.
 - Tax and tip: neither is an item. Printed tip suggestions aren't tips.
-- Total: what it cost in the end, not the cash handed over.
+- Total: what it cost in the end, including the tip, not the cash handed over. If there's a tip, check whether the printed total already has it:
+  - Subtotal 10.00, tax 1.00, tip 2.00, total 13.00: the total is 13.00, because the tip is already in it.
+  - Subtotal 10.00, tax 1.00, total 11.00, tip 2.00: the total is 13.00, because 11.00 leaves the tip out.
 
 If something can't be read, leave it as null rather than guessing.`,
 };
