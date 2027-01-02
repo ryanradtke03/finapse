@@ -208,5 +208,5 @@ Receipt routes answer 403 when `DEMO_MODE` is on, through the existing `blockInD
 
 ## Before building
 
-- `apps/api` is CommonJS and the scanner package is an ES module, so the API can't simply import it. `apps/api/Dockerfile` doesn't copy `packages/` either. The first task has to connect the two without making a second copy of the prompt.
+- `apps/api` is CommonJS and the scanner package is an ES module, so the API can't simply import it. `apps/api/Dockerfile` doesn't copy `packages/` either. Task 4 in [tasks.md](tasks.md) connects the two without a second copy of the prompt.
 - iPhones save HEIC, which Claude doesn't take. Find out which browsers convert it on upload, and show a clear message for the rest.
