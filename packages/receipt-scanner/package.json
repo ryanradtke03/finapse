@@ -4,12 +4,15 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "score": "tsx eval/score.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest"
   },
   "devDependencies": {
+    "@types/node": "^20.11.30",
     "@types/pluralize": "^0.0.33",
+    "tsx": "^4.21.0",
     "typescript": "^5.4.5",
     "vitest": "^4.1.10"
   },

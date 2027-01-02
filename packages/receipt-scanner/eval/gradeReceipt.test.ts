@@ -1,9 +1,6 @@
 import { expect, test } from "vitest";
-import {
-  gradeReceipt,
-  type AnswerKey,
-  type ScannedReceipt,
-} from "./gradeReceipt";
+import { gradeReceipt } from "./gradeReceipt";
+import type { AnswerKey, ScannedReceipt } from "./types";
 
 // A made-up receipt: milk 3.49 and eggs 4.29, total 7.78
 const key: AnswerKey = {
@@ -45,7 +42,7 @@ test("a wrong merchant fails", () =>
 test("a missed item fails", () =>
   expect(grade({ items: [milk] })).toBe("fail"));
 test("a made-up item fails", () =>
-  expect(grade({ items: [milk, eggs, eggs] })).toBe("fail"));
+  expect(grade({ items: [milk, eggs, { ...eggs }] })).toBe("fail"));
 test("a wrong item price fails", () =>
   expect(grade({ items: [milk, { ...eggs, price: "4.92" }] })).toBe("fail"));
 test("parts the AI couldn't read fail", () => {
