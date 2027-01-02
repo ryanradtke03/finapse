@@ -17,6 +17,8 @@
     "vitest": "^4.1.10"
   },
   "dependencies": {
-    "pluralize": "^8.0.0"
+    "@anthropic-ai/sdk": "^1.25.0",
+    "pluralize": "^8.0.0",
+    "zod": "^4.3.6"
   }
 }
