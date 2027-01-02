@@ -31,7 +31,7 @@ const crashed: Entry = {
   key,
   scan: { outcome: "failed", error: "timeout" },
 };
-const report = (...entries: Entry[]) => buildReport(entries).split("\n");
+const report = (...entries: Entry[]) => buildReport(entries).text.split("\n");
 
 test("a perfect scan gets every point", () =>
   expect(report(entry("joes"))).toEqual([

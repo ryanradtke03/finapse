@@ -6,7 +6,16 @@ import type { AnswerKey, Scan } from "./types";
 export type Entry = {
   name: string; // the file name, such as "04-target"
   key: AnswerKey & { checked: boolean };
-  scan: Scan | null; // null when this run has no scan of it
+  // null when this run has no scan of it. Saved scans also say what they cost.
+  scan: (Scan & { model?: string; costUsd?: number }) | null;
+};
+
+export type Report = {
+  text: string;
+  passed: number;
+  graded: number; // failed calls aren't graded
+  failedToScan: number;
+  counts: Counts; // every receipt added up
 };
 
 // Crashed calls and photos without a total have no items to score.
@@ -33,7 +42,7 @@ function receiptLines(name: string, scan: Scan, key: AnswerKey): string[] {
   return [`FAIL  ${name}`, ...details.map((line) => `      ${line}`)];
 }
 
-export function buildReport(entries: Entry[]): string {
+export function buildReport(entries: Entry[]): Report {
   const lines: string[] = [];
   const total: Counts = { found: 0, inKey: 0, listed: 0, pricesRight: 0 };
   let passed = 0;
@@ -76,5 +85,11 @@ export function buildReport(entries: Entry[]): string {
       `Warning: nobody has checked the key of ${names(unchecked)}`,
     );
   }
-  return lines.join("\n");
+  return {
+    text: lines.join("\n"),
+    passed,
+    graded,
+    failedToScan,
+    counts: total,
+  };
 }
