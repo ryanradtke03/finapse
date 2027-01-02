@@ -4,7 +4,7 @@ export const PROMPT = {
   text: `The photo is of a receipt of a transaction. Look at the receipt and pull the information for each of these from the receipt itself:
 
 - Merchant: the store or restaurant named on the receipt.
-- Date: written like 2026-12-30.
+- Date: the day of the purchase. It can be printed in any format, but write it like 2026-12-30.
 - Items: any line with its own price that counts toward the subtotal. Bag fees and coupons count, and a coupon's price is negative.
 - Printed and name, for each item: printed is the exact text, such as GV WHL MLK. Name is plain words, such as "whole milk".
 - Details: product lines that don't count toward the subtotal, such as "NO: Cheese 0.00".
