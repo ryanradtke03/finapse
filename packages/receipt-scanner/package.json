@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "scan": "tsx --env-file=.env eval/scan.ts",
     "score": "tsx eval/score.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
