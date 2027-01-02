@@ -82,7 +82,7 @@ S11, S12 and how a merchant name is compared are proposals, and may change.
 | R9 | A receipt linked to a pending transaction that the bank removes | The bank doesn't say what replaced it | The receipt stays, and Finapse looks for a match again |
 | R10 | Two bank transactions of 5.25 within 3 days, with no receipt yet | Finapse looks for a match | It shows both and asks |
 | R11 | No bank transaction fits | Finapse looks for a match | The receipt is saved without a match, and Finapse looks again after each bank sync |
-| R12 | A linked receipt with milk corrected from 2.49 to 3.49 | The user replaces it with a new photo | The link stays, the items come from the new scan, and the old correction isn't applied |
+| R12 | A linked receipt with milk corrected from 2.49 to 3.49 | The user replaces it with a new photo | Nothing changes until the new scan is confirmed, so a bad photo can't ruin a good receipt. Then the link stays, the items come from the new scan, and the old correction isn't applied |
 | R13 | A saved receipt with its photo | The user deletes the receipt | The photo is deleted too. Until then, the user can open it |
 | R14 | The amount and date fit, but the receipt says "Blue Bottle Coffee" and the bank says "SQ *BLUE BOTTLE" | Finapse looks for a match | It shows the transaction and asks |
 | R18 | A bill of 43.00, and the user's card paid 21.50 of it | The user checks the scan | They type 21.50 as the total. All the items are kept, it's marked "needs review" because they don't add up to 21.50, and the user can still confirm it |

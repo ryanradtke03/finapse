@@ -21,7 +21,7 @@ Drafted by Claude on January 1, 2027, for Ryan to correct. Read [spec.md](spec.m
 | 3 | Keep edits when a pending charge posts | Ryan | | Issue 63 |
 | 4 | Use the scanner from the API | Agent | | |
 | 5 | Tables | Agent | | R7, R13 |
-| 6 | Upload, photo and delete | Agent | 5 | R4, R7, R13 |
+| 6 | Upload, photo and delete | Agent | 5 | R4, R7, R12, R13 |
 | 7 | The scan job | Agent | 4, 5 | R5, R8, R15, R16, R19, R21 |
 | 8 | Check, fix and confirm | Agent | 2, 6, 7 | R12, R18, R19, R20 |
 | 9 | Connect the matching | Ryan | 1, 3, 8 | R2, R3, R6, R9, R10, R11, R14 |
@@ -40,7 +40,7 @@ Tasks call each other's functions, so everyone uses these names. Paths are in `a
 | `receipt.photo.ts` | `preparePhoto`, `getPhoto` | 6 |
 | `receipt.service.ts` | `createReceipt`, `deleteReceipt` | 6 |
 | | `saveScan` | 7 |
-| | `getReceipt`, `findDuplicates`, `updateReceipt`, `confirmReceipt`, `replaceReceipt`, `retryReceipt`, `replacePhoto` | 8 |
+| | `getReceipt`, `findDuplicates`, `updateReceipt`, `confirmReceipt`, `replaceReceipt`, `retryReceipt` | 8 |
 | | `matchReceipt`, `findCharges`, `matchWaitingReceipts`, `chooseMatch`, `removeMatch`, `moveReceiptLink` | 9 |
 | `receipt.jobs.ts` | `enqueueScan` (built in task 6), `claimScanJob`, `renewScanJob`, `retryScanLater`, `failScan`, `failAbandonedScans` | 7 |
 | `receipt.worker.ts` | `runNextScan` | 7 |
@@ -96,6 +96,7 @@ Every route below needs a signed-in user, finds the receipt by its ID and the us
 |---|---|
 | `POST /receipt` | Takes one image as the request body, at most 10 MB. Saves the receipt, photo and job in one transaction, and answers 202 with the ID |
 | `POST /receipt?extraCopy=true` | The same, after the user chose to add a duplicate |
+| `POST /receipt?replaces=<old ID>` | The same, for a new photo of a saved receipt (R12). Sets `replaces_id` and `is_extra_copy`. The old receipt doesn't change |
 | `GET /receipt/:id/photo` | The photo, with `Cache-Control: private, no-store` |
 | `DELETE /receipt/:id` | Deletes it |
 
@@ -120,13 +121,13 @@ Done when tests with a fake client cover each way out of `SCANNING` in the desig
 | Route | What it does |
 |---|---|
 | `GET /receipt` and `GET /receipt/:id` | The list, and one receipt with its items, whether its numbers add up, and any saved receipt with the same merchant, date and total |
-| `POST /receipt/:id/confirm?replace=<old ID>` | Confirms this one in place of a duplicate, as "Duplicates" in the design says. Both must belong to the user, or it answers 404. If anything fails, neither receipt changes |
+| `POST /receipt/:id/confirm?replace=<old ID>` | Confirms this one in place of a duplicate. A receipt with `replaces_id` does the same without the `?replace`. It works as "Duplicates" in the design says. Both must belong to the user, or it answers 404. If anything fails, neither receipt changes |
 | `PATCH /receipt/:id` | Saves fixes to the receipt and its items, including fees, currency and total. The `scanned_` columns and `scan_answer` never change |
 | `POST /receipt/:id/confirm` | `TO_CHECK` to `CONFIRMED`. It works even if the numbers don't add up. It needs a merchant, date and total |
 | `POST /receipt/:id/retry` | Scans a `FAILED` or `REJECTED` one again |
-| `PUT /receipt/:id/photo` | Replaces the photo and scans again. The link stays and old fixes aren't applied (R12) |
 
 - [ ] A move that isn't in the design's table answers 409.
+- [ ] A receipt being replaced isn't shown as a duplicate of the new one.
 - [ ] Use the function from task 2. Don't write a second adds-up check.
 
 Done when tests cover each route, each refused move, and user B getting 404 from all of them.
@@ -174,3 +175,4 @@ Done when `docs/receipt-fault-checks.md` has the prediction, commands, raw numbe
 | Task | What was missing | Ryan's correction |
 |---|---|---|
 | 8 | What "replace" does when a duplicate is only found after the scan, when there are already two receipts | The old one is disconnected from its bank charge, and the new one takes its place |
+| 6, 8 | What happens to a good receipt when its new photo can't be read | The good one is kept until the new one works |

@@ -48,6 +48,7 @@ Uploading only saves. The scan happens in the worker, so closing the tab loses n
 | `scan_model`, `prompt_version` | Which model and prompt read it, so scores and mistakes can be traced |
 | `file_hash` | SHA-256 of the uploaded file. Finds an exact copy (R4) |
 | `is_extra_copy` | True when the user chose to add a duplicate anyway |
+| `replaces_id` | The receipt this one will replace once it's confirmed (R12), or null. Becomes null if that receipt is deleted first |
 | `created_at`, `updated_at` | As on the other tables |
 
 | Index | Why it exists |
@@ -119,9 +120,9 @@ Receipt 5 doesn't add up, and that's right: the bill was 43.00 and two cards eac
 | `SCANNING` | `TO_CHECK` | The scan worked | Worker |
 | `SCANNING` | `REJECTED` | No total could be read (R8) | Worker |
 | `SCANNING` | `FAILED` | The third try failed (R21) | Worker |
-| `REJECTED` or `FAILED` | `SCANNING` | The user presses "try again" or uploads a new photo | API |
+| `REJECTED` or `FAILED` | `SCANNING` | The user presses "try again" | API |
 | `TO_CHECK` | `CONFIRMED` | The user presses Confirm (R19) | API |
-| `CONFIRMED` | `SCANNING` | The user replaces the photo. The link stays (R12) | API |
+| Any | Deleted | The user deletes it, or the receipt that replaces it is confirmed (R12) | API |
 
 **Decided:** every scan is checked by the user. On Ryan's own 30 receipts, about half of the ones v5 got wrong weren't flagged "needs review". The flag still shows on the check screen, and points at numbers that don't add up. It's worked out from the numbers each time, so it isn't a column.
 
@@ -187,6 +188,14 @@ Both ask what R4 says: replace, add as well, or close. After a scan there are al
 | Replace | **Decided:** the new receipt takes the old one's place. In one transaction, the old one is deleted, the new one gets its bank charge, and the new one is confirmed. If the old one had no charge, matching looks for one |
 | Add as well | The new one is confirmed like any other, and the old one stays |
 | Close | Nothing changes. The new one stays in `TO_CHECK`, where the user can also delete it |
+
+## Replacing a receipt
+
+**Decided:** the old receipt stays as it is until the new one is confirmed, so a blurry photo can't ruin a good receipt.
+
+A new photo is a new receipt, with `replaces_id` pointing at the old one. It's scanned and checked like any other. When it's confirmed, the same step as "Replace" above runs: the old one is deleted, and its bank charge moves to the new one. If the new scan fails, the user tries again or deletes it, and the old one was never touched.
+
+The new file may be the same as the old one, so it's saved with `is_extra_copy` set to true. Confirming sets it back to false, once the old one is gone.
 
 ## Photos
 
