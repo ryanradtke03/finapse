@@ -1,6 +1,7 @@
 import { expect, test } from "vitest";
 import { nameMatches } from "./nameMatches";
-import { priceMatches, toCents } from "./prices";
+import { toCents } from "../src/toCents";
+import { priceMatches } from "./prices";
 
 test("reads dollar signs, commas and minus signs", () => {
   expect(toCents("3.49")).toBe(349);
