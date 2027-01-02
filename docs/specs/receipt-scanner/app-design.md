@@ -173,7 +173,7 @@ Plaid removes the pending transaction and adds a posted one with a new ID. The p
 
 If the bank doesn't say what replaced it, the link becomes null, and the receipt is matched again like any other (R9).
 
-Both this and matching after a sync change `syncTransactions`, which Ryan has to approve first. Matching runs after the sync has saved, and an error in it is logged, never thrown, so it can't fail a bank sync.
+**Decided:** both this and matching after a sync are added to `syncTransactions`. Issue 63 is built first. Matching runs after the sync has saved, and an error in it is logged, never thrown, so it can't fail a bank sync.
 
 ## Duplicates
 
