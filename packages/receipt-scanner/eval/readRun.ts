@@ -1,6 +1,6 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { toCents } from "./prices";
+import { toCents } from "../src/toCents";
 import type { Entry } from "./report";
 
 const readJson = (path: string) => JSON.parse(readFileSync(path, "utf8"));
