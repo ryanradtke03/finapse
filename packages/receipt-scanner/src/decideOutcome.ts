@@ -1,18 +1,5 @@
+import type { Receipt } from "./receipt";
 import { toCents } from "./toCents";
-
-// What the AI reads from one photo. Prices are text, and null means it
-// isn't printed or can't be read.
-export type Receipt = {
-  merchant: string | null;
-  date: string | null;
-  items: { printed: string; name: string; price: string | null }[];
-  details: { printed: string; price: string | null }[]; // saved, never added up
-  subtotal: string | null;
-  discountsAfterSubtotal: string[]; // "0.87" means 0.87 was taken off
-  tax: string | null;
-  tip: string | null;
-  total: string | null;
-};
 
 export type Outcome =
   | { outcome: "scanned"; receipt: Receipt; needsReview: boolean }

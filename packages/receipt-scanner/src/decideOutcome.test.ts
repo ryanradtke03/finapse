@@ -1,5 +1,6 @@
 import { expect, test } from "vitest";
-import { decideOutcome, needsReview, type Receipt } from "./decideOutcome";
+import type { Receipt } from "./receipt";
+import { decideOutcome, needsReview } from "./decideOutcome";
 
 const item = (name: string, price: string | null) => ({
   printed: name.toUpperCase(),
