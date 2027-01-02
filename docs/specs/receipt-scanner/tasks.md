@@ -30,6 +30,28 @@ Drafted by Claude on January 1, 2027, for Ryan to correct. Read [spec.md](spec.m
 | 12 | Fault checks | Ryan and an agent | 9 | R4, R6, R7, R21 |
 | 13 | Real scans, then main | Ryan | 11, 12 | All |
 
+## Names
+
+Tasks call each other's functions, so everyone uses these names. Paths are in `apps/api/src/features/receipt/` unless they say otherwise.
+
+| File | Functions | Task |
+|---|---|---|
+| `receipt.route.ts`, `receipt.controller.ts` | One handler per route, such as `uploadReceiptHandler` | 6, 8, 9 |
+| `receipt.photo.ts` | `preparePhoto`, `getPhoto` | 6 |
+| `receipt.service.ts` | `createReceipt`, `deleteReceipt` | 6 |
+| | `saveScan` | 7 |
+| | `getReceipt`, `findDuplicates`, `updateReceipt`, `confirmReceipt`, `retryReceipt`, `replacePhoto` | 8 |
+| | `matchReceipt`, `findCharges`, `matchWaitingReceipts`, `chooseMatch`, `removeMatch`, `moveReceiptLink` | 9 |
+| `receipt.jobs.ts` | `enqueueScan` (built in task 6), `claimScanJob`, `renewScanJob`, `retryScanLater`, `failScan`, `failAbandonedScans` | 7 |
+| `receipt.worker.ts` | `runNextScan` | 7 |
+| `receipt.match.ts` | `findMatch` | 1 |
+| `../plaid/plaid.service.ts` | `carryOverEdits` | 3 |
+| `apps/web/src/api/receipts.ts` | One function per route | 10, 11 |
+| `apps/web/src/components/receipts/` | `UploadButton`, `CheckScreen`, `DuplicateDialog` | 10 |
+| | `MatchPicker` | 11 |
+
+Task 6 needs `enqueueScan`, which only adds a row, so build that one function there.
+
 ## 1. Find the matching charge (Ryan)
 
 A plain function in `receipt.match.ts`. It takes one receipt and a list of charges, and doesn't touch the database.
