@@ -1,6 +1,6 @@
 // What we ask Claude to do with the photo. Changing the text means a new version.
 export const PROMPT = {
-  version: "v2",
+  version: "v3",
   text: `The photo is of a receipt of a transaction. Look at the receipt and pull the information for each of these from the receipt itself:
 
 - Merchant: the store or restaurant named on the receipt.
@@ -10,7 +10,9 @@ export const PROMPT = {
   - GV WHL MLK is "whole milk".
   - TIDE is "tide", not "tide detergent".
   - PAP TWL SB is "paper towel SB", because SB isn't clear.
-- Details: product lines that don't count toward the subtotal, such as "NO: Cheese 0.00".
+- Details: product lines that the subtotal doesn't include. A line that costs 0.00 is always a detail, such as FREE COOKIE 0.00. For a minus line, check the subtotal:
+  - BURGER 20.00, DISCOUNT FOR 2 -5.00, subtotal 15.00: the discount is an item, because 20 - 5 = 15.
+  - BURGER 20.00, SALAD -8.00, subtotal 20.00: the salad is a detail, because the subtotal is 20 without it.
 - Subtotal: the printed amount before tax and tip.
 - Discounts after the subtotal: written as a positive number. 0.87 taken off is 0.87.
 - Tax and tip: neither is an item. Printed tip suggestions aren't tips.
