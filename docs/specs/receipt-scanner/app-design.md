@@ -180,7 +180,13 @@ If the bank doesn't say what replaced it, the link becomes null, and the receipt
 - **Same file:** found at upload by `file_hash`, before anything is paid for.
 - **Same merchant, date and total:** found when the scan is done, and shown on the check screen. The scanner doesn't read a time, so the other three are enough.
 
-Both ask what R4 says: replace, add as well, or close.
+Both ask what R4 says: replace, add as well, or close. After a scan there are already two receipts, so the buttons mean:
+
+| Button | What happens |
+|---|---|
+| Replace | **Decided:** the new receipt takes the old one's place. In one transaction, the old one is deleted, the new one gets its bank charge, and the new one is confirmed. If the old one had no charge, matching looks for one |
+| Add as well | The new one is confirmed like any other, and the old one stays |
+| Close | Nothing changes. The new one stays in `TO_CHECK`, where the user can also delete it |
 
 ## Photos
 

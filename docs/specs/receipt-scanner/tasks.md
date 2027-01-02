@@ -40,7 +40,7 @@ Tasks call each other's functions, so everyone uses these names. Paths are in `a
 | `receipt.photo.ts` | `preparePhoto`, `getPhoto` | 6 |
 | `receipt.service.ts` | `createReceipt`, `deleteReceipt` | 6 |
 | | `saveScan` | 7 |
-| | `getReceipt`, `findDuplicates`, `updateReceipt`, `confirmReceipt`, `retryReceipt`, `replacePhoto` | 8 |
+| | `getReceipt`, `findDuplicates`, `updateReceipt`, `confirmReceipt`, `replaceReceipt`, `retryReceipt`, `replacePhoto` | 8 |
 | | `matchReceipt`, `findCharges`, `matchWaitingReceipts`, `chooseMatch`, `removeMatch`, `moveReceiptLink` | 9 |
 | `receipt.jobs.ts` | `enqueueScan` (built in task 6), `claimScanJob`, `renewScanJob`, `retryScanLater`, `failScan`, `failAbandonedScans` | 7 |
 | `receipt.worker.ts` | `runNextScan` | 7 |
@@ -120,6 +120,7 @@ Done when tests with a fake client cover each way out of `SCANNING` in the desig
 | Route | What it does |
 |---|---|
 | `GET /receipt` and `GET /receipt/:id` | The list, and one receipt with its items, whether its numbers add up, and any saved receipt with the same merchant, date and total |
+| `POST /receipt/:id/confirm?replace=<old ID>` | Confirms this one in place of a duplicate, as "Duplicates" in the design says. Both must belong to the user, or it answers 404. If anything fails, neither receipt changes |
 | `PATCH /receipt/:id` | Saves fixes to the receipt and its items, including fees, currency and total. The `scanned_` columns and `scan_answer` never change |
 | `POST /receipt/:id/confirm` | `TO_CHECK` to `CONFIRMED`. It works even if the numbers don't add up. It needs a merchant, date and total |
 | `POST /receipt/:id/retry` | Scans a `FAILED` or `REJECTED` one again |
@@ -144,7 +145,7 @@ Done when database tests cover R6, R9 and R11, two receipts trying to link one c
 - [ ] A Receipts page with an upload button and a list. It's hidden in demo mode. Reuse `src/components/ui/` and the design tokens, as `docs/web.md` says.
 - [ ] While a receipt is scanning, the page looks again every 3 seconds, and stops when it's done or the page closes.
 - [ ] The check screen shows the photo beside fields for everything the user can change. When the numbers don't add up, it says by how much, and Confirm still works.
-- [ ] Rejected and failed receipts say what to do next. A duplicate offers replace, add as well, or close.
+- [ ] Rejected and failed receipts say what to do next. A duplicate offers replace, add as well, or close, and each does what "Duplicates" in the design says.
 
 Done when each rule in the list can be seen working with a fake AI answer, on a phone-sized screen and a desktop one, with screenshots in the pull request.
 
@@ -167,3 +168,9 @@ Done when `docs/receipt-fault-checks.md` has the prediction, commands, raw numbe
 - [ ] Upload three practice receipts in the app, from photo to matched or saved without a match.
 - [ ] A table with every spec rule, R1 to R22, and the test or check that covers it.
 - [ ] Check that `DEMO_MODE` is on in Render, then merge to main. Check that the demo has no Receipts page and that `POST /receipt` answers 403.
+
+## Corrections to the draft
+
+| Task | What was missing | Ryan's correction |
+|---|---|---|
+| 8 | What "replace" does when a duplicate is only found after the scan, when there are already two receipts | The old one is disconnected from its bank charge, and the new one takes its place |
