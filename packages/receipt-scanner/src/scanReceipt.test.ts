@@ -6,7 +6,14 @@ import { scanReceipt } from "./scanReceipt";
 const receipt: Receipt = {
   merchant: "Corner Cafe",
   date: "2026-12-30",
-  items: [{ printed: "PESTO CHKN", name: "Pesto Chicken", price: "6.00" }],
+  items: [
+    {
+      printed: "2 PESTO CHKN",
+      name: "Pesto Chicken",
+      quantity: 2,
+      price: "6.00",
+    },
+  ],
   details: [{ printed: "NO: Cheese", price: "0.00" }],
   subtotal: "6.00",
   discountsAfterSubtotal: [],

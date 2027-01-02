@@ -5,6 +5,7 @@ import { decideOutcome, needsReview } from "./decideOutcome";
 const item = (name: string, price: string | null) => ({
   printed: name.toUpperCase(),
   name,
+  quantity: null,
   price,
 });
 

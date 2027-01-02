@@ -85,7 +85,7 @@ Show counts, not only percentages: "7 of 10", because 10 receipts is a small sam
 ## The scanner function
 
 - It takes an image and returns data in a fixed shape: merchant, date, items, details, subtotal, discounts after the subtotal, tax, tip, total. Anything can be `null` when it can't be read.
-- Each item has three parts: `printed` (the exact text on the receipt, such as `GV WHL MLK`), `name` (what it is in plain words) and `price`. Only `name` and `price` are scored. Assignment 6 looks up past corrections by `printed`.
+- Each item has four parts: `printed` (the exact text on the receipt, such as `GV WHL MLK`), `name` (what it is in plain words), `quantity` (how many were bought, or `null` when it isn't printed) and `price` (for the whole line). Only `name` and `price` are scored. Assignment 6 looks up past corrections by `printed`.
 - `details` holds the product lines that don't count toward the subtotal. Each has `printed`, the exact text on the receipt, and `price`. They're saved for bookkeeping, and nothing adds them up.
 - Use the official `@anthropic-ai/sdk` with structured outputs, and check the data with Zod. Read the current [vision](https://platform.claude.com/docs/en/build-with-claude/vision) and [structured outputs](https://platform.claude.com/docs/en/build-with-claude/structured-outputs) docs before writing it. Don't work from memory.
 - iPhone photos are often HEIC. Convert them to JPEG on the computer before sending, because the API doesn't take HEIC. The practice photos are already JPEG.

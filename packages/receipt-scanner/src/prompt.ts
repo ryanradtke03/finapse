@@ -1,15 +1,17 @@
 // What we ask Claude to do with the photo. Changing the text means a new version.
 export const PROMPT = {
-  version: "v4",
+  version: "v5",
   text: `The photo is of a receipt of a transaction. Look at the receipt and pull the information for each of these from the receipt itself:
 
 - Merchant: the store or restaurant named on the receipt.
 - Date: the day of the purchase. It can be printed in any format, but write it like 2026-12-30.
 - Items: any line with its own price that counts toward the subtotal. Bag fees and coupons count, and a coupon's price is negative.
-- Printed and name, for each item: printed is the exact text, such as GV WHL MLK. Name is plain words. Spell out short forms, but do not make up or add words that are not on the receipt. If you aren't sure what a short form means, keep it as printed. For example:
+- Printed, name and quantity, for each item: printed is the exact text, such as GV WHL MLK. Name is plain words. Spell out short forms, but do not make up or add words that are not on the receipt. If you aren't sure what a short form means, keep it as printed. Quantity is how many were bought, if the receipt says. Keep it out of the name, but keep the size. For example:
   - GV WHL MLK is "whole milk".
   - TIDE is "tide", not "tide detergent".
   - PAP TWL SB is "paper towel SB", because SB isn't clear.
+  - 2 MUFFIN is "muffin" with a quantity of 2.
+  - SODA 2 LTR is "soda 2 liter" with no quantity, because 2 liters is the size.
 - Details: product lines that the subtotal doesn't include. A line that costs 0.00 is always a detail, such as FREE COOKIE 0.00. For a minus line, check the subtotal:
   - BURGER 20.00, DISCOUNT FOR 2 -5.00, subtotal 15.00: the discount is an item, because 20 - 5 = 15.
   - BURGER 20.00, SALAD -8.00, subtotal 20.00: the salad is a detail, because the subtotal is 20 without it.
