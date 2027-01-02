@@ -15,6 +15,8 @@ $RECEIPTS_DIR/                  OUTSIDE the repo, which is public
   photos/02-costco.jpeg
   key/02-costco.json
   scans/<run name>/02-costco.json
+  scores/scores.csv             one line each time a run's score changes
+  scores/<date> <run name>.txt  the full report behind that line
 ```
 
 The app will later call the same `scanReceipt()` that the scoring script tests. Two copies of the prompt would make the score meaningless.
